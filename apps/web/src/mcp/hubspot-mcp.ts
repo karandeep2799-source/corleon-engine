@@ -1,5 +1,3 @@
-import "server-only";
-
 const HUBSPOT_MCP_URL = "https://mcp.hubspot.com/";
 const PROTOCOL_VERSION = "2025-03-26";
 const REQUEST_TIMEOUT_MS = 20_000;
