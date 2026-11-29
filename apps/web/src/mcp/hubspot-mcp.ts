@@ -121,7 +121,9 @@ export async function listHubSpotTools(): Promise<HubSpotTool[]> {
 }
 
 export function isHubSpotWriteTool(name: string): boolean {
-  return /(^|[._-])(create|update|delete|remove|archive|publish|schedule|send|activate|deactivate|manage|associate|disassociate|upsert)([._-]|$)/i.test(name);
+  const readOnlyVerb = /(^|[._-])(get|list|search|find|fetch|read|query|count|describe|inspect|check|whoami)([._-]|$)/i;
+  const mutationVerb = /(create|update|delete|remove|archive|publish|schedule|send|activate|deactivate|manage|associate|disassociate|upsert|write|add|assign|set|submit|close|merge|move|restore)/i;
+  return mutationVerb.test(name) || !readOnlyVerb.test(name);
 }
 
 export async function callHubSpotTool(name: string, args: Record<string, unknown>): Promise<unknown> {
