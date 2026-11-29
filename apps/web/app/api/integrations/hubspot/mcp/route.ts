@@ -6,7 +6,7 @@ import {
   isHubSpotConfigured,
   isHubSpotWriteTool,
   listHubSpotTools,
-} from "@/src/mcp/hubspot-mcp";
+} from "../../../../../../src/mcp/hubspot-mcp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ function safeEqual(left: string, right: string): boolean {
 
 function authorized(request: NextRequest): boolean {
   const expected = process.env.CORLEON_INTEGRATION_API_TOKEN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
   return Boolean(expected && supplied && safeEqual(supplied, expected));
 }
 
