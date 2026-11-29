@@ -40,6 +40,7 @@ async function readRpcResponse(response: Response): Promise<JsonRpcEnvelope> {
     }
     throw new HubSpotMcpError(`HubSpot MCP returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status);
   }
+  if (!body.trim() || response.status === 202) return {};
 
   const contentType = response.headers.get("content-type") ?? "";
   if (contentType.includes("text/event-stream")) {
@@ -54,7 +55,6 @@ async function readRpcResponse(response: Response): Promise<JsonRpcEnvelope> {
     }
     throw new HubSpotMcpError("HubSpot MCP returned an event stream without a JSON-RPC result.");
   }
-
   try {
     return JSON.parse(body) as JsonRpcEnvelope;
   } catch {
@@ -62,7 +62,12 @@ async function readRpcResponse(response: Response): Promise<JsonRpcEnvelope> {
   }
 }
 
-async function rpc(method: string, params?: Record<string, unknown>): Promise<{ envelope: JsonRpcEnvelope; sessionId?: string }> {
+async function rpc(
+  method: string,
+  params?: Record<string, unknown>,
+  sessionId?: string,
+  notification = false,
+): Promise<{ envelope: JsonRpcEnvelope; sessionId?: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -75,14 +80,18 @@ async function rpc(method: string, params?: Record<string, unknown>): Promise<{ 
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": PROTOCOL_VERSION,
+        ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, ...(params ? { params } : {}) }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        ...(notification ? {} : { id: crypto.randomUUID() }),
+        method,
+        ...(params ? { params } : {}),
+      }),
     });
     const envelope = await readRpcResponse(response);
-    if (envelope.error) {
-      throw new HubSpotMcpError(envelope.error.message ?? "HubSpot MCP request failed.");
-    }
-    return { envelope, sessionId: response.headers.get("mcp-session-id") ?? undefined };
+    if (envelope.error) throw new HubSpotMcpError(envelope.error.message ?? "HubSpot MCP request failed.");
+    return { envelope, sessionId: response.headers.get("mcp-session-id") ?? sessionId };
   } catch (error) {
     if (error instanceof HubSpotMcpError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
@@ -94,25 +103,23 @@ async function rpc(method: string, params?: Record<string, unknown>): Promise<{ 
   }
 }
 
-async function initialize(): Promise<void> {
-  const { sessionId } = await rpc("initialize", {
+async function withInitializedSession<T>(operation: (sessionId?: string) => Promise<T>): Promise<T> {
+  const initialized = await rpc("initialize", {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: {},
     clientInfo: { name: "corleon-engine", version: "1.0.0" },
   });
-  // HubSpot may issue a session ID; the current stateless request helper does not
-  // reuse sessions, so only stateless server responses are supported here.
-  if (sessionId) {
-    throw new HubSpotMcpError("HubSpot MCP issued a stateful session. Session reuse is not enabled in this deployment yet.", 501);
-  }
-  await rpc("notifications/initialized");
+  const sessionId = initialized.sessionId;
+  await rpc("notifications/initialized", undefined, sessionId, true);
+  return operation(sessionId);
 }
 
 export async function listHubSpotTools(): Promise<HubSpotTool[]> {
-  await initialize();
-  const { envelope } = await rpc("tools/list");
-  const result = envelope.result as { tools?: HubSpotTool[] } | undefined;
-  return Array.isArray(result?.tools) ? result.tools : [];
+  return withInitializedSession(async (sessionId) => {
+    const { envelope } = await rpc("tools/list", undefined, sessionId);
+    const result = envelope.result as { tools?: HubSpotTool[] } | undefined;
+    return Array.isArray(result?.tools) ? result.tools : [];
+  });
 }
 
 export function isHubSpotWriteTool(name: string): boolean {
@@ -121,9 +128,10 @@ export function isHubSpotWriteTool(name: string): boolean {
 
 export async function callHubSpotTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   if (!name || name.length > 160) throw new HubSpotMcpError("Invalid HubSpot tool name.", 400);
-  await initialize();
-  const { envelope } = await rpc("tools/call", { name, arguments: args });
-  return envelope.result ?? null;
+  return withInitializedSession(async (sessionId) => {
+    const { envelope } = await rpc("tools/call", { name, arguments: args }, sessionId);
+    return envelope.result ?? null;
+  });
 }
 
 export function isHubSpotConfigured(): boolean {
