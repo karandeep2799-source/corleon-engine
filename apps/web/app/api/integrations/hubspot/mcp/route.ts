@@ -6,7 +6,7 @@ import {
   isHubSpotConfigured,
   isHubSpotWriteTool,
   listHubSpotTools,
-} from "../../../../../../src/mcp/hubspot-mcp";
+} from "../../../../../src/mcp/hubspot-mcp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
