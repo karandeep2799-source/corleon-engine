@@ -66,6 +66,20 @@ export async function POST(request: NextRequest) {
     return jsonError("Use action=call_tool and provide a tool name.", 400);
   }
 
+  if (!body.arguments || typeof body.arguments !== "object" || Array.isArray(body.arguments)) {
+    return jsonError("Tool arguments must be a JSON object.", 400);
+  }
+
+  try {
+    const availableTools = await listHubSpotTools();
+    if (!availableTools.some((tool) => tool.name === body.name)) {
+      return jsonError("The requested tool is not available to the authorized HubSpot account.", 404);
+    }
+  } catch (error) {
+    const status = error instanceof HubSpotMcpError ? error.status : 502;
+    return jsonError(error instanceof Error ? error.message : "Unable to verify HubSpot tool permissions.", status);
+  }
+
   if (isHubSpotWriteTool(body.name)) {
     const approval = request.headers.get("x-corleon-write-approval") ?? "";
     const expected = process.env.HUBSPOT_MCP_WRITE_APPROVAL_TOKEN ?? "";
