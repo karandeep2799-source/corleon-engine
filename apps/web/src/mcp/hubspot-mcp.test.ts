@@ -9,6 +9,11 @@ describe("HubSpot MCP tool policy", () => {
     expect(isHubSpotWriteTool("publish_blog_post")).toBe(true);
   });
 
+  it("treats unfamiliar tools as writes unless clearly read-only", () => {
+    expect(isHubSpotWriteTool("sync_records")).toBe(true);
+    expect(isHubSpotWriteTool("custom_action")).toBe(true);
+  });
+
   it("keeps read/search tools non-mutating", () => {
     expect(isHubSpotWriteTool("search_contacts")).toBe(false);
     expect(isHubSpotWriteTool("get_user_details")).toBe(false);
