@@ -2,7 +2,7 @@
 
 ## Scope
 
-The web workspace uses the official `workflow` SDK pinned to `5.11.0` 5.11.0 and wraps the existing Next.js configuration with `withWorkflow()`. Turborepo caches the generated `.well-known/workflow` routes.
+The web workspace uses the official `workflow` SDK pinned to `5.11.0` and wraps the existing Next.js configuration with `withWorkflow()`. Turborepo caches the generated `.well-known/workflow` routes.
 
 The first runtime capability is a durable approval gate. It is intentionally isolated from payments, refunds, trading, billing, and other irreversible actions.
 
