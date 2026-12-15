@@ -1,63 +1,50 @@
-import { Button, Card } from '@corleon/ui';
-
-const capabilities = [
-  ['AI orchestration', 'Route model workloads through governed provider and tool policies.'],
-  ['Connected systems', 'Bring APIs, payments, webhooks, and external services behind one application boundary.'],
-  ['Data foundation', 'Use PostgreSQL and Prisma for durable application state when DATABASE_URL is configured.'],
-  ['Operational control', 'Use health endpoints, typed workspace checks, and Vercel-native deployments to keep the platform observable.'],
-];
-
-export default function Home() {
-  return (
-    <main className="shell">
-      <nav className="nav">
-        <strong>Corleon Engine</strong>
-        <a href="/api/health">API health</a>
-      </nav>
-
-      <section className="hero">
-        <p className="eyebrow">GOVERNED AI PLATFORM</p>
-        <h1>One production surface for your AI systems.</h1>
-        <p className="lede">
-          Corleon Engine brings AI orchestration, integrations, data services, and operational controls
-          together in one independently deployable application.
-        </p>
-        <div className="actions">
-          <a href="/business"><Button>Open Business OS</Button></a>\n          <a href="/api/health">Platform health</a>
-          <a className="secondary" href="#architecture">Explore architecture</a>
-        </div>
-      </section>
-
-      <section className="grid" id="architecture">
-        {capabilities.map(([title, description]) => (
-          <Card key={title}>
-            <p className="eyebrow">CORLEON ENGINE</p>
-            <h2>{title}</h2>
-            <p>{description}</p>
-          </Card>
-        ))}
-      </section>
-
-      <section className="status">
-        <div>
-          <p className="eyebrow">DEPLOYMENT FOUNDATION</p>
-          <h2>Next.js 16 + Turborepo</h2>
-          <p>Vercel builds the web workspace while the repository root retains the existing API, Prisma, AI, and integration services.</p>
-        </div>
-        <pre>{`GitHub → Vercel
-        ↓
-pnpm install (Corepack)
-        ↓
-turbo build --filter=@corleon/web
-        ↓
-Next.js 16
-        ↓
-Corleon Engine`}</pre>
-      </section>
-
-      <footer className="status">
-        <p>Financial execution is separately governed and remains disabled by default. This public surface does not expose live trading or payment controls.</p>
-      </footer>
-    </main>
-  );
+'use client';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+type Provider='openai'|'anthropic'|'google'; type View='home'|'chat'|'agents'|'knowledge'|'tasks'|'integrations'|'activity'|'settings';
+type Message={role:'user'|'assistant';content:string;id:string}; type ProviderStatus={id:Provider;name:string;configured:boolean;model:string};
+const nav:{id:View;label:string;icon:string}[]=[{id:'home',label:'Command center',icon:'⌂'},{id:'chat',label:'AI workspace',icon:'✳'},{id:'agents',label:'Agents',icon:'◈'},{id:'knowledge',label:'Knowledge hub',icon:'▤'},{id:'tasks',label:'Tasks & workflows',icon:'✓'},{id:'integrations',label:'Integrations',icon:'⌘'},{id:'activity',label:'Activity',icon:'↗'}];
+const names:Record<Provider,string>={openai:'OpenAI',anthropic:'Claude',google:'Gemini'};
+export default function Home(){
+ const [view,setView]=useState<View>('home'),[provider,setProvider]=useState<Provider>('openai'),[providers,setProviders]=useState<ProviderStatus[]>([]),[token,setToken]=useState(''),[tokenInput,setTokenInput]=useState(''),[draft,setDraft]=useState(''),[messages,setMessages]=useState<Message[]>([]),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[mobile,setMobile]=useState(false),[protectedAccess,setProtectedAccess]=useState(false);
+ const scroll=useRef<HTMLDivElement>(null);
+ useEffect(()=>{const saved=sessionStorage.getItem('corleon-ai-access');if(saved){setToken(saved);setTokenInput(saved)}void refresh()},[]);
+ useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'})},[messages,busy]);
+ async function refresh(){setLoading(true);try{const r=await fetch('/api/ai/status',{cache:'no-store'});const d=await r.json();if(r.ok&&Array.isArray(d.providers))setProviders(d.providers);setProtectedAccess(Boolean(d.accessControlEnabled))}catch{setError('Could not reach Corleon services. Check your connection.')}finally{setLoading(false)}}
+ function choose(v:View){setView(v);setMobile(false);setError('')}
+ function saveToken(){const value=tokenInput.trim();if(!value){setError('Enter your private Corleon AI access token.');return}sessionStorage.setItem('corleon-ai-access',value);setToken(value);setError('')}
+ async function send(e?:FormEvent){e?.preventDefault();const text=draft.trim();if(!text||busy)return;if(!token){setError('Add your private access token in Settings to unlock AI chat.');choose('settings');return}
+ const next=[...messages,{role:'user' as const,content:text,id:crypto.randomUUID()}];setMessages(next);setDraft('');setBusy(true);setError('');
+ try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'content-type':'application/json','x-corleon-access-token':token},body:JSON.stringify({provider,messages:next.map(({role,content})=>({role,content}))})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'AI request failed.');setMessages(current=>[...current,{role:'assistant',content:d.message,id:crypto.randomUUID()}])}
+ catch(cause){setError(cause instanceof Error?cause.message:'Something went wrong. Try again.')}finally{setBusy(false)}}
+ const ready=useMemo(()=>providers.filter(p=>p.configured),[providers]),active=providers.find(p=>p.id===provider),title=nav.find(n=>n.id===view)?.label||'Command center';
+ const selectProvider=<select value={provider} onChange={e=>setProvider(e.target.value as Provider)}>{(['openai','anthropic','google'] as Provider[]).map(id=><option key={id} value={id}>{names[id]}</option>)}</select>;
+ return <main className="app-shell">
+  <aside className={'sidebar '+(mobile?'sidebar-open':'')}>
+   <button className="brand" onClick={()=>choose('home')}><span className="brand-symbol">C</span><span className="brand-copy"><b>corleon<span>.</span></b><small>ENGINE / AI COMMAND</small></span></button>
+   <div className="workspace-label">WORKSPACE</div><nav className="side-nav" aria-label="Main navigation">{nav.map(n=><button key={n.id} className={'nav-link '+(view===n.id?'active':'')} onClick={()=>choose(n.id)}><span className="nav-icon">{n.icon}</span>{n.label}{n.id==='chat'&&<i className="nav-live"/>}</button>)}</nav>
+   <div className="sidebar-bottom"><div className="sidebar-status"><i className="status-dot"/>Platform online <small>·</small><span>v1.0</span></div><button className="profile-button" onClick={()=>choose('settings')}><span className="avatar">CE</span><span><b>Owner workspace</b><small>Workspace settings</small></span><span className="profile-more">···</span></button></div>
+  </aside>
+  <section className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(!mobile)} aria-label="Toggle navigation">☰</button><div className="breadcrumbs">Corleon Engine <span>/</span> <b>{title}</b></div><div className="topbar-right"><span className="environment-pill"><i/>PRIVATE WORKSPACE</span><button className="top-icon" onClick={()=>choose('settings')} aria-label="Settings">⚙</button><span className="avatar top-avatar">CE</span></div></header>
+   <div className="page-content">
+   {view==='home'&&<>
+    <div className="welcome-line"><div><p className="eyebrow">YOUR INTELLIGENCE, IN ONE PLACE</p><h1>Good to see you<span className="accent">.</span></h1><p className="intro">Your AI workspace is ready. Ask a question, run an agent, or explore your connected knowledge.</p></div><div className="online-pill"><i className="status-dot"/>Core online</div></div>
+    <section className="prompt-panel"><div className="prompt-heading"><b><span className="prompt-glow">✳</span>What would you like Corleon to do?</b><span>AI WORKSPACE</span></div><form onSubmit={e=>{choose('chat');void send(e)}}><textarea aria-label="Ask Corleon AI" rows={2} placeholder="Ask anything. Research, analyze, plan, or create…" value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();choose('chat');void send()}}}/><div className="prompt-actions"><label className="provider-select"><span>Model</span>{selectProvider}</label><button className="send-button" type="submit" disabled={!draft.trim()||busy}>Start with Corleon ↗</button></div></form><div className="suggestion-row">{['Research a topic','Summarize a document','Plan my next tasks'].map(t=><button key={t} onClick={()=>{setDraft(t);choose('chat')}}>{t} <span>↗</span></button>)}</div></section>
+    <div className="section-heading"><div><p className="eyebrow">WORKSPACE OVERVIEW</p><h2>Your AI ecosystem</h2></div><button className="subtle-button" onClick={()=>void refresh()}>Refresh status ↻</button></div>
+    <div className="overview-grid"><Card icon="✳" color="purple" meta="CORE EXPERIENCE" title="AI Workspace" desc="Chat with your configured AI providers in one private workspace." action="Open workspace" click={()=>choose('chat')}/><Card icon="◈" color="blue" meta="AUTONOMOUS WORK" title="AI Agents" desc="Manage specialist agents, tools, permissions and execution state." action="Explore agents" click={()=>choose('agents')}/><Card icon="▤" color="teal" meta="YOUR CONTEXT" title="Knowledge Hub" desc="Bring trusted sources together for grounded AI work." action="Explore knowledge" click={()=>choose('knowledge')}/><Card icon="✓" color="amber" meta="EXECUTION" title="Tasks & workflows" desc="Keep work visible with clear states, history and approvals." action="View tasks" click={()=>choose('tasks')}/></div>
+    <div className="lower-grid"><section className="panel"><div className="panel-heading"><div><p className="eyebrow">MODEL CONNECTIONS</p><h3>AI providers</h3></div><button onClick={()=>choose('integrations')}>Manage →</button></div>{loading?<p className="muted-copy">Checking provider configuration…</p>:providers.map(p=><div className="provider-row" key={p.id}><span className={'provider-mark '+p.id}>{p.id==='openai'?'O':p.id==='anthropic'?'A':'G'}</span><span><b>{p.name}</b><small>{p.configured?p.model:'Not configured'}</small></span><span className={'state-label '+(p.configured?'ready':'')}><i/>{p.configured?'Ready':'Not connected'}</span></div>)}</section>
+    <section className="panel"><div className="panel-heading"><div><p className="eyebrow">PLATFORM STATUS</p><h3>System health</h3></div><span className="health-badge"><i/>Operational</span></div><div className="health-line"><span>Web application</span><b className="healthy">Online</b></div><div className="health-line"><span>AI access control</span><b>{protectedAccess?'Protected':'Setup required'}</b></div><div className="health-line"><span>Configured providers</span><b>{ready.length} / 3</b></div><a className="health-link" href="/api/health" target="_blank" rel="noreferrer">View health endpoint ↗</a></section></div>
+   </>}
+   {view==='chat'&&<section className="chat-workspace"><div className="chat-title"><div><p className="eyebrow">PRIVATE AI SESSION</p><h1>AI Workspace<span className="accent">.</span></h1><p className="intro">One conversation. Your choice of model. Your context stays in control.</p></div><label className="provider-select chat-provider"><span>MODEL</span>{selectProvider}</label></div>
+    <div className="chat-window"><div className="chat-messages" ref={scroll}>{messages.length===0?<div className="chat-empty"><div className="empty-orb">✳</div><h2>What can I help you with?</h2><p>Start a conversation with Corleon. Your configured provider will power the response.</p><div className="chat-suggestions">{['Explain a complex topic simply','Help me plan a project','Analyze an idea and its risks'].map(t=><button key={t} onClick={()=>setDraft(t)}>{t} ↗</button>)}</div></div>:messages.map(m=><article className={'message '+m.role} key={m.id}><span className="message-avatar">{m.role==='user'?'YOU':'C'}</span><div><small>{m.role==='user'?'You':'Corleon AI'}</small><p>{m.content}</p></div></article>)}{busy&&<article className="message assistant"><span className="message-avatar">C</span><div><small>Corleon AI</small><p className="typing">Thinking…</p></div></article>}</div><form className="chat-compose" onSubmit={send}><textarea aria-label="Message Corleon AI" rows={2} placeholder="Message Corleon… (Enter to send, Shift + Enter for a new line)" value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void send()}}}/><div><span>{active?.configured?active.name+' · '+active.model:names[provider]+' · setup required'}</span><button className="send-button" type="submit" disabled={!draft.trim()||busy}>Send ↗</button></div></form></div><div className="chat-footnote">AI responses can be inaccurate. Verify important information before acting.</div></section>}
+   {view==='agents'&&<Empty icon="◈" eyebrow="AGENT OPERATIONS" title="Your agents, orchestrated." desc="This workspace is ready for specialist agents. Connect an agent runtime before enabling autonomous execution." action="Configure integrations" click={()=>choose('integrations')}/>}
+   {view==='knowledge'&&<Empty icon="▤" eyebrow="CONNECTED INTELLIGENCE" title="Build your knowledge hub." desc="Connect approved sources to give Corleon reliable context. No sources have been imported into this workspace yet." action="Explore integrations" click={()=>choose('integrations')}/>}
+   {view==='tasks'&&<Empty icon="✓" eyebrow="WORKFLOW CONTROL" title="A clear view of every task." desc="Your task queue will show workflow runs, owners, execution history and approval gates as they are connected." action="View integrations" click={()=>choose('integrations')}/>}
+   {view==='activity'&&<Empty icon="↗" eyebrow="AUDIT & OBSERVABILITY" title="Nothing to report yet." desc="AI requests and workflow events will appear here when services are connected and activity begins." action="Open AI workspace" click={()=>choose('chat')}/>}
+   {view==='integrations'&&<section className="settings-page"><p className="eyebrow">CONNECT YOUR ECOSYSTEM</p><h1>Integrations<span className="accent">.</span></h1><p className="intro">Provider credentials are read only by server-side routes. Never paste provider API keys into the browser.</p><div className="integration-grid">{providers.map(p=><article className="integration-card" key={p.id}><div className={'provider-mark large '+p.id}>{p.id==='openai'?'O':p.id==='anthropic'?'A':'G'}</div><h3>{p.name}</h3><p>{p.configured?'Configured · '+p.model:'Add the provider key in Vercel environment variables.'}</p><span className={'state-label '+(p.configured?'ready':'')}><i/>{p.configured?'Ready':'Not connected'}</span></article>)}</div><div className="notice-card"><b>Server-side configuration</b><p>Set OPENAI_API_KEY, ANTHROPIC_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY in Vercel. Set CORLEON_AI_ACCESS_TOKEN to protect chat. Redeploy after changing environment variables.</p></div></section>}
+   {view==='settings'&&<section className="settings-page"><p className="eyebrow">WORKSPACE SECURITY</p><h1>Settings<span className="accent">.</span></h1><p className="intro">Secure access to the Corleon AI gateway.</p><div className="settings-card"><h3>AI workspace access</h3><p>Enter the private access token configured as CORLEON_AI_ACCESS_TOKEN in Vercel. It is held in this browser tab’s session storage only.</p><label className="token-label">Access token<input type="password" autoComplete="off" value={tokenInput} onChange={e=>setTokenInput(e.target.value)} placeholder="Paste your Corleon access token"/></label><div className="settings-actions"><button className="send-button" onClick={saveToken}>Save for this session</button><button className="subtle-button" onClick={()=>{sessionStorage.removeItem('corleon-ai-access');setToken('');setTokenInput('');setMessages([]);setError('')}}>Clear token</button></div><p className="muted-copy">{token?'A session token is saved in this tab.':'No access token saved.'}</p></div><div className="notice-card"><b>Provider setup</b><p>Configure provider API keys and CORLEON_AI_ACCESS_TOKEN as encrypted Vercel environment variables. The app never returns those secrets to the browser.</p><button className="text-action" onClick={()=>choose('integrations')}>View integrations →</button></div></section>}
+   {error&&<div className="error-banner" role="alert"><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error">×</button></div>}
+   </div><footer className="app-footer"><span>Corleon Engine <b>·</b> AI Command Center</span><span>Secure by design · Financial execution remains disabled</span></footer>
+  </section>{mobile&&<button className="nav-scrim" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}</main>;
 }
+function Card({icon,color,meta,title,desc,action,click}:{icon:string;color:string;meta:string;title:string;desc:string;action:string;click:()=>void}){return <article className="overview-card"><div className={'card-icon '+color}>{icon}</div><div className="card-meta">{meta}</div><h3>{title}</h3><p>{desc}</p><button onClick={click}>{action} <span>→</span></button></article>}
+function Empty({icon,eyebrow,title,desc,action,click}:{icon:string;eyebrow:string;title:string;desc:string;action:string;click:()=>void}){return <section className="empty-workspace"><div className="empty-orb">{icon}</div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{desc}</p><button className="send-button" onClick={click}>{action} ↗</button></section>}
