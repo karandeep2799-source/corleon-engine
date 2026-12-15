@@ -49,7 +49,7 @@ Body:
 }
 ```
 
-The workflow resumes and resolves to an approval result. A second decision is rejected.
+The decision route first atomically inserts a row keyed by the UUID in PostgreSQL. A unique primary key arbitrates concurrent requests across server instances: the first decision wins, an exact retry reuses the stored decision and timestamp, and a different decision receives HTTP 409. The stored decision is then delivered to the Workflow hook. If delivery fails, retry the exact same body; do not submit a changed decision.
 
 ## Security boundaries
 
@@ -70,7 +70,7 @@ pnpm --filter @corleon/web test
 pnpm build
 ```
 
-Use `npx workflow health` and `npx workflow web` while running locally. The Workflow SDK's version-matched documentation is bundled under `node_modules/workflow/docs/`.
+Apply the approval-decision table migration before enabling the approval runtime: `pnpm prisma:deploy`. Confirm `DATABASE_URL` points to the intended preview database and verify the migration completed. If the migration is not applied, decision submission fails closed with HTTP 503. Use `npx workflow health` and `npx workflow web` while running locally. The Workflow SDK's version-matched documentation is bundled under `node_modules/workflow/docs/`.
 
 
 ## Workflow 5.11.0 concurrency locks
