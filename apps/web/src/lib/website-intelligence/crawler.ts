@@ -65,7 +65,7 @@ async function fetchPublic(input: URL): Promise<{ response: Response; url: URL; 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
       const next = location ? safeUrl(location, url.href) : null;
-      if (!next) throw new Error('Invalid redirect target.');
+      if (!next || next.hostname !== input.hostname) throw new Error('Invalid or cross-host redirect target.');
       url = next;
       continue;
     }
@@ -102,8 +102,8 @@ function extract(url: URL, status: number, html: string): CrawledPage {
 export async function crawlWebsite(rawUrl: string, maxPagesInput = 40, maxDepthInput = 3): Promise<CrawlResult> {
   const seed = safeUrl(rawUrl, rawUrl);
   if (!seed) throw new Error('Provide a valid public HTTP or HTTPS website URL.');
-  const maxPages = Math.min(100, Math.max(1, Math.floor(maxPagesInput)));
-  const maxDepth = Math.min(5, Math.max(0, Math.floor(maxDepthInput)));
+  const maxPages = Number.isFinite(maxPagesInput) ? Math.min(100, Math.max(1, Math.floor(maxPagesInput))) : 40;
+  const maxDepth = Number.isFinite(maxDepthInput) ? Math.min(5, Math.max(0, Math.floor(maxDepthInput))) : 3;
   await checkHost(seed.hostname);
   const startedAt = new Date().toISOString();
   const skipped: CrawlResult['skipped'] = [];
