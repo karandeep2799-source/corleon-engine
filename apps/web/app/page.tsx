@@ -12,7 +12,7 @@ export default function Home() {
     <main className="shell">
       <nav className="nav">
         <strong>Corleon Engine</strong>
-        <a href="/api/health">API health</a>
+        <a href="/observability/dynatrace">Observability</a><a href="/api/health">API health</a>
       </nav>
 
       <section className="hero">
