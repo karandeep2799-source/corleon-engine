@@ -71,10 +71,25 @@ async function fetchPublic(input: URL): Promise<{ response: Response; url: URL; 
     }
     const type = response.headers.get('content-type') || '';
     if (Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('Response exceeds 2 MB.');
-    if (!/(text\/html|application\/xhtml\+xml|application\/xml|text\/xml)/i.test(type)) return { response, url, html: '' };
-    const html = await response.text();
-    if (Buffer.byteLength(html) > MAX_BYTES) throw new Error('Response exceeds 2 MB.');
-    return { response, url, html };
+    if (!/(text\/html|application\/xhtml\+xml|application\/xml|text\/xml|text\/plain)/i.test(type)) return { response, url, html: '' };
+    const reader = response.body?.getReader();
+    if (!reader) return { response, url, html: '' };
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > MAX_BYTES) {
+        await reader.cancel();
+        throw new Error('Response exceeds 2 MB.');
+      }
+      chunks.push(part.value);
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+    return { response, url, html: new TextDecoder().decode(merged) };
   }
   throw new Error('Redirect limit exceeded.');
 }
