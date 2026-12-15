@@ -85,7 +85,7 @@ export default function SecuritiesReferenceConsole() {
 }
 
 function Metric({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div style={styles.metric}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>;
+  return <div style={styles.metric}><span style={styles.metricLabel}>{label}</span><strong style={styles.metricValue}>{value}</strong><small style={styles.metricNote}>{note}</small></div>;
 }
 function Provider({ name, tag, description }: { name: string; tag: string; description: string }) {
   return <article style={styles.provider}><div style={styles.providerTop}><b>{name}</b><span>{tag}</span></div><p>{description}</p></article>;
@@ -103,7 +103,7 @@ const styles: Record<string, React.CSSProperties> = {
   heroAside:{display:"flex",flexDirection:"column",alignItems:"center",gap:16,color:"#8092a8",fontSize:9,letterSpacing:".16em"},
   orbit:{width:190,height:190,border:"1px solid #35485c",borderRadius:"50%",position:"relative",display:"grid",placeItems:"center",background:"radial-gradient(circle,#1c2a39 0%,#101923 60%,transparent 61%)",fontSize:28,fontWeight:800,color:"#d7e2ed",boxShadow:"0 0 80px #263e552e"},
   metrics:{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",borderTop:"1px solid #26303b",borderBottom:"1px solid #26303b",marginBottom:30},
-  metric:{padding:"22px 18px",borderRight:"1px solid #26303b",display:"flex",flexDirection:"column",gap:7},metricLast:{borderRight:0},
+  metric:{padding:"22px 18px",borderRight:"1px solid #26303b",display:"flex",flexDirection:"column",gap:7},metricLabel:{fontSize:9,color:"#7f91a5",letterSpacing:".13em"},metricValue:{fontSize:27,fontWeight:750},metricNote:{fontSize:11,color:"#8290a0"},
   metricLabel:{fontSize:9,color:"#7f91a5",letterSpacing:".13em"},metricValue:{fontSize:27,fontWeight:750},metricNote:{fontSize:11,color:"#8290a0"},
   workspace:{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(300px,.7fr)",gap:18},
   panel:{background:"#121b26",border:"1px solid #293746",borderRadius:14,padding:"28px clamp(18px,3vw,34px)"},
@@ -121,9 +121,9 @@ const styles: Record<string, React.CSSProperties> = {
   schemeCode:{fontSize:12,fontWeight:800,gridRow:"span 2",alignSelf:"center"},schemePurpose:{fontSize:11},schemeScope:{fontSize:9,color:"#8c9bad"},
   textButton:{background:"transparent",border:0,color:"#9db4cc",fontSize:11,padding:"16px 0",cursor:"pointer"},architecture:{fontSize:11,lineHeight:1.6,color:"#a8b6c4",borderTop:"1px solid #2c3b4a",paddingTop:10},
   providers:{padding:"58px 0 34px"},providerSub:{fontSize:12,color:"#8796a7"},providerGrid:{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:12,marginTop:22},
-  provider:{background:"#121b26",border:"1px solid #293746",borderRadius:10,padding:18},providerTop:{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",fontSize:12},providerTag:{fontSize:8,color:"#c3a77c"},provider:{background:"#121b26",border:"1px solid #293746",borderRadius:10,padding:18},providerTop:{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",fontSize:12},provider:{background:"#121b26",border:"1px solid #293746",borderRadius:10,padding:18},
+  provider:{background:"#121b26",border:"1px solid #293746",borderRadius:10,padding:18},providerTop:{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",fontSize:12},
   footer:{borderTop:"1px solid #26303b",padding:"22px 0 30px",display:"flex",justifyContent:"space-between",gap:18,fontSize:8,letterSpacing:".12em",color:"#718196"}
 };
 
 styles.metric = { ...styles.metric, borderRight:"1px solid #26303b" };
-styles.metric["&:last-child"] = { borderRight:0 };
+
