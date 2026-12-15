@@ -59,6 +59,28 @@ prisma/        Existing Prisma schema
 docs/          Architecture and operating documentation
 ```
 
+## Corleon AI workspace
+
+The root route (`/`) is the Corleon AI Command Center. It provides a responsive workspace UI, provider readiness visibility, and a protected chat endpoint for OpenAI, Anthropic Claude, and Google Gemini.
+
+### AI environment configuration
+
+Set these variables in the Vercel project environment manager (never commit real values):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `CORLEON_AI_ACCESS_TOKEN` | Yes | Shared private access token for the AI chat API. Use a long, random value. |
+| `OPENAI_API_KEY` | One provider key | Enables OpenAI chat. |
+| `ANTHROPIC_API_KEY` | One provider key | Enables Claude chat. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Gemini chat. |
+| `OPENAI_MODEL` | No | Overrides the default OpenAI model (`gpt-4o-mini`). |
+| `ANTHROPIC_MODEL` | No | Overrides the default Claude model (`claude-3-5-haiku-latest`). |
+| `GOOGLE_MODEL` | No | Overrides the default Gemini model (`gemini-2.0-flash`). |
+
+At least one provider key and the access token are needed for chat to work. The browser stores the access token in session storage only; provider API keys remain server-side. The chat route validates message shape and size, caps retained context, times out upstream calls, and applies a per-instance request limit. For multi-instance production workloads, replace the in-memory limiter with a shared Redis/Upstash limiter before broad public access.
+
+After setting variables, redeploy the Vercel project. The app's Integrations page and `/api/ai/status` report provider configuration without exposing secret values. The Agents, Knowledge Hub, Tasks, and Activity pages are honest setup states until their respective runtimes and persistence integrations are connected.
+
 ## Release safety
 
 - Keep production financial execution disabled; Binance integration is market-data and paper-trading only.
