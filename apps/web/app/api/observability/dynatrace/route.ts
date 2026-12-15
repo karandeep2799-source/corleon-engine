@@ -46,7 +46,7 @@ export async function GET() {
     }, { status: 500 });
   }
 
-  const apiUrl = (path: string) => new URL(`${baseUrl.pathname.replace(/\\/$/, '')}${path}`, baseUrl.origin);
+  const apiUrl = (path: string) => new URL(`${baseUrl.pathname.replace(/\/$/, '')}${path}`, baseUrl.origin);
   const headers = { Authorization: `Api-Token ${token}`, Accept: 'application/json' };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
