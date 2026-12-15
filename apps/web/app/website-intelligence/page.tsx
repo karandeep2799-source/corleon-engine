@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
 
 type CrawlResult = {
   requestedUrl: string;
@@ -16,7 +17,7 @@ export default function WebsiteIntelligencePage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(''); setResult(null);
     try {
@@ -33,7 +34,7 @@ export default function WebsiteIntelligencePage() {
   }
 
   return <main className="shell">
-    <nav className="nav"><a href="/">Corleon Engine</a><span>Website Intelligence</span></nav>
+    <nav className="nav"><Link href="/">Corleon Engine</Link><span>Website Intelligence</span></nav>
     <section className="hero">
       <p className="eyebrow">DISCOVERY · EXTRACTION · KNOWLEDGE</p>
       <h1>Website Intelligence</h1>
