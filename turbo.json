@@ -4,7 +4,13 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "!README.md", "!docs/**"],
-      "outputs": [".next/**", "dist/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "app/.well-known/workflow/**",
+        "src/app/.well-known/workflow/**",
+        "dist/**"
+      ]
     },
     "dev": {
       "cache": false,
