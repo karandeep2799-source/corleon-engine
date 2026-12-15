@@ -690,3 +690,60 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
 }
+
+
+enum IdentifierScheme {
+  CUSIP
+  CINS
+  ISIN
+  LEI
+  MIC
+  CEI
+}
+
+model SecurityIdentifier {
+  id             String           @id @default(cuid())
+  scheme         IdentifierScheme
+  value          String
+  normalized     String
+  source         String
+  sourceRecordId String?
+  observedAt     DateTime         @default(now())
+  effectiveFrom  DateTime?
+  effectiveTo    DateTime?
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([scheme, normalized, source])
+  @@index([scheme, normalized])
+  @@index([source, observedAt])
+}
+
+model ReferenceDataSource {
+  id                String   @id @default(cuid())
+  name              String   @unique
+  providerType      String
+  enabled           Boolean  @default(false)
+  licensed          Boolean  @default(false)
+  licenseReviewedAt DateTime?
+  permittedUses     String[] @default([])
+  lastSyncAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model IdentifierAuditEvent {
+  id            String           @id @default(cuid())
+  scheme        IdentifierScheme
+  normalized    String
+  action        String
+  source        String
+  actorId       String?
+  correlationId String?
+  details       Json?
+  occurredAt    DateTime         @default(now())
+
+  @@index([scheme, normalized, occurredAt])
+  @@index([correlationId])
+}
