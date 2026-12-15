@@ -1,5 +1,10 @@
+import { PrismaClient } from "@prisma/client";
 import { HookConflictError, HookNotFoundError } from "workflow/errors";
 import { resumeHook } from "workflow/api";
+import {
+  claimApprovalDecision,
+  type ApprovalDecisionRecord,
+} from "../../../../../../lib/workflows/approval-decisions";
 import {
   isAuthorizedWorkflowRequest,
   isValidWorkflowRequestId,
@@ -14,6 +19,19 @@ type DecisionBody = {
   actorId: string;
   reason?: string;
 };
+
+type ApprovalDecisionRow = ApprovalDecisionRecord;
+
+const globalForPrisma = globalThis as typeof globalThis & {
+  corleonPrisma?: PrismaClient;
+};
+const prisma =
+  globalForPrisma.corleonPrisma ??
+  new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"] });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.corleonPrisma = prisma;
+}
 
 export async function POST(
   request: Request,
@@ -40,7 +58,7 @@ export async function POST(
     );
   }
 
-  if (!parsed.value || typeof parsed.value !== "object") {
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
@@ -56,25 +74,69 @@ export async function POST(
     return Response.json({ error: "Invalid approval decision" }, { status: 400 });
   }
 
+  const actorId = input.actorId.trim();
+  const reason = input.reason?.trim() || null;
+
   try {
-    await resumeHook(`corleon:approval:${requestId}`, {
-      approved: input.approved,
-      actorId: input.actorId.trim(),
-      reason: input.reason?.trim() || undefined,
-      decidedAt: new Date().toISOString(),
-    });
+    // The unique primary key makes this claim atomic across concurrent server
+    // instances. An identical retry reuses the original decision timestamp.
+    const claim = await claimApprovalDecision(
+      { requestId, approved: input.approved, actorId, reason },
+      {
+        create: async (record) => {
+          const rows = await prisma.$queryRawUnsafe<ApprovalDecisionRow[]>(
+            'INSERT INTO "WorkflowApprovalDecision" ("requestId", "approved", "actorId", "reason", "decidedAt", "createdAt") VALUES ($1::uuid, $2, $3, $4, $5, NOW()) ON CONFLICT ("requestId") DO NOTHING RETURNING "requestId", "approved", "actorId", "reason", "decidedAt"',
+            record.requestId,
+            record.approved,
+            record.actorId,
+            record.reason,
+            record.decidedAt,
+          );
+          return rows[0] ?? null;
+        },
+        find: async (id) => {
+          const rows = await prisma.$queryRawUnsafe<ApprovalDecisionRow[]>(
+            'SELECT "requestId", "approved", "actorId", "reason", "decidedAt" FROM "WorkflowApprovalDecision" WHERE "requestId" = $1::uuid LIMIT 1',
+            id,
+          );
+          return rows[0] ?? null;
+        },
+      },
+    );
+
+    if (claim.status === "conflict") {
+      return Response.json({ error: "A different approval decision was already submitted" }, { status: 409 });
+    }
+
+    try {
+      await resumeHook("corleon:approval:" + requestId, {
+        approved: claim.decision.approved,
+        actorId: claim.decision.actorId,
+        reason: claim.decision.reason ?? undefined,
+        decidedAt: claim.decision.decidedAt.toISOString(),
+      });
+    } catch (error) {
+      if (HookNotFoundError.is(error)) {
+        return Response.json({ error: "Approval request not found or expired" }, { status: 404 });
+      }
+      if (HookConflictError.is(error)) {
+        return Response.json({ error: "Approval decision already submitted" }, { status: 409 });
+      }
+      throw error;
+    }
 
     return Response.json(
-      { requestId, status: "decision_recorded" },
+      {
+        requestId,
+        status: claim.status === "duplicate" ? "decision_already_recorded" : "decision_recorded",
+      },
       { status: 202, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if (HookNotFoundError.is(error)) {
-      return Response.json({ error: "Approval request not found or expired" }, { status: 404 });
-    }
-    if (HookConflictError.is(error)) {
-      return Response.json({ error: "Approval decision already submitted" }, { status: 409 });
-    }
-    throw error;
+    console.error("Approval decision could not be persisted or delivered", error);
+    return Response.json(
+      { error: "Approval decision service temporarily unavailable; retry the same decision" },
+      { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } },
+    );
   }
 }
