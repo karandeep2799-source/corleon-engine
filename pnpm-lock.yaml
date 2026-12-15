@@ -191,6 +191,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@corleon/securities-reference':
+        specifier: workspace:*
+        version: link:../../packages/securities-reference
       '@corleon/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -241,6 +244,8 @@ importers:
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.0
+
+  packages/securities-reference: {}
 
 packages:
 
