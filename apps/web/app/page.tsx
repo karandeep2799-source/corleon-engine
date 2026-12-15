@@ -7,7 +7,14 @@ const names:Record<Provider,string>={openai:'OpenAI',anthropic:'Claude',google:'
 export default function Home(){
  const [view,setView]=useState<View>('home'),[provider,setProvider]=useState<Provider>('openai'),[providers,setProviders]=useState<ProviderStatus[]>([]),[token,setToken]=useState(''),[tokenInput,setTokenInput]=useState(''),[draft,setDraft]=useState(''),[messages,setMessages]=useState<Message[]>([]),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[mobile,setMobile]=useState(false),[protectedAccess,setProtectedAccess]=useState(false);
  const scroll=useRef<HTMLDivElement>(null);
- useEffect(()=>{const saved=sessionStorage.getItem('corleon-ai-access');if(saved){setToken(saved);setTokenInput(saved)}void refresh()},[]);
+ useEffect(()=>{
+  const timeout=window.setTimeout(()=>{
+   const saved=sessionStorage.getItem('corleon-ai-access');
+   if(saved){setToken(saved);setTokenInput(saved)}
+   void refresh();
+  },0);
+  return ()=>window.clearTimeout(timeout);
+ },[]);
  useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'})},[messages,busy]);
  async function refresh(){setLoading(true);try{const r=await fetch('/api/ai/status',{cache:'no-store'});const d=await r.json();if(r.ok&&Array.isArray(d.providers))setProviders(d.providers);setProtectedAccess(Boolean(d.accessControlEnabled))}catch{setError('Could not reach Corleon services. Check your connection.')}finally{setLoading(false)}}
  function choose(v:View){setView(v);setMobile(false);setError('')}

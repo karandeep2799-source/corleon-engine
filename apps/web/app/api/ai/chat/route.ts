@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-type Provider='openai'|'anthropic'|'google';type ChatMessage={role:'user'|'assistant';content:string};
+type ChatMessage={role:'user'|'assistant';content:string};
 const buckets=new Map<string,{count:number;resetAt:number}>();
 function authorized(req:NextRequest){const expected=process.env.CORLEON_AI_ACCESS_TOKEN,provided=req.headers.get('x-corleon-access-token');if(!expected||!provided)return false;const a=Buffer.from(expected),b=Buffer.from(provided);return a.length===b.length&&timingSafeEqual(a,b)}
 function rateAllowed(req:NextRequest){const key=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown',now=Date.now(),entry=buckets.get(key);if(!entry||entry.resetAt<=now){buckets.set(key,{count:1,resetAt:now+60000});return true}if(entry.count>=12)return false;entry.count++;return true}
