@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import styles from './wealth.module.css';
 
@@ -20,9 +21,6 @@ const assets: Asset[] = [
 const emptyHoldings = Object.fromEntries(assets.map((asset) => [asset.symbol, { quantity: '', averageCost: '' }])) as Record<string, Holding>;
 const money = (value: number, digits = 2) => new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: digits, minimumFractionDigits: digits,
-}).format(Number.isFinite(value) ? value : 0);
-const compact = (value: number) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 2,
 }).format(Number.isFinite(value) ? value : 0);
 
 export default function WealthPage() {
@@ -47,20 +45,29 @@ export default function WealthPage() {
   }, []);
 
   useEffect(() => {
+    let frame = 0;
     try {
       const saved = localStorage.getItem('corleon-wealth-v1');
       if (saved) {
         const parsed = JSON.parse(saved) as { holdings?: Record<string, Holding>; capital?: string };
-        if (parsed.holdings) setHoldings({ ...emptyHoldings, ...parsed.holdings });
-        if (parsed.capital) setCapital(parsed.capital);
+        frame = window.requestAnimationFrame(() => {
+          if (parsed.holdings) setHoldings({ ...emptyHoldings, ...parsed.holdings });
+          if (parsed.capital) setCapital(parsed.capital);
+          setHydrated(true);
+        });
+      } else {
+        frame = window.requestAnimationFrame(() => setHydrated(true));
       }
     } catch {
       // Ignore invalid local browser data and start with an empty ledger.
+      frame = window.requestAnimationFrame(() => setHydrated(true));
     }
-    setHydrated(true);
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -91,10 +98,10 @@ export default function WealthPage() {
   return (
     <main className={styles.page}>
       <header className={styles.topbar}>
-        <a className={styles.brand} href="/">CORLEON<span> / WEALTH</span></a>
+        <Link className={styles.brand} href="/">CORLEON<span> / WEALTH</span></Link>
         <div className={styles.topActions}>
           <span className={styles.readonly}><i /> READ-ONLY MODE</span>
-          <a href="/api/health" className={styles.health}>System health ↗</a>
+          <Link href="/api/health" className={styles.health}>System health ↗</Link>
         </div>
       </header>
 
