@@ -16,11 +16,15 @@ export async function orderConfirmationWorkflow(
 
   // Serialize confirmation sends for this order across concurrent workflow runs.
   // Provider-level idempotency below remains the final duplicate-send safeguard.
-  await using lock = await experimental_lock(
+  const lock = await experimental_lock(
     `corleon:order-confirmation:${order.orderId}`,
     { concurrency: 1, lease: "10m" },
   );
 
-  const result = await sendOrderConfirmation(order);
-  return { orderId: order.orderId, messageId: result.messageId };
+  try {
+    const result = await sendOrderConfirmation(order);
+    return { orderId: order.orderId, messageId: result.messageId };
+  } finally {
+    await lock.release();
+  }
 }
