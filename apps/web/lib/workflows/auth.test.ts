@@ -3,6 +3,7 @@ import {
   isAuthorizedWorkflowRequest,
   isValidWorkflowRequestId,
   isWorkflowRuntimeEnabled,
+  readLimitedJson,
 } from "./auth";
 
 const originalEnabled = process.env.WORKFLOW_RUNTIME_ENABLED;
@@ -54,5 +55,31 @@ describe("Workflow runtime configuration", () => {
     expect(isAuthorizedWorkflowRequest(new Request("https://local.test/api", {
       headers: { Authorization: `Bearer ${token}` },
     }))).toBe(true);
+  });
+});
+
+describe("Workflow request body parsing", () => {
+  it("parses valid JSON", async () => {
+    const result = await readLimitedJson(new Request("https://local.test/api", {
+      method: "POST",
+      body: JSON.stringify({ subject: "Review source" }),
+    }));
+    expect(result).toEqual({ ok: true, value: { subject: "Review source" } });
+  });
+
+  it("rejects malformed JSON", async () => {
+    const result = await readLimitedJson(new Request("https://local.test/api", {
+      method: "POST",
+      body: "{",
+    }));
+    expect(result).toEqual({ ok: false, reason: "invalid_json" });
+  });
+
+  it("enforces the byte limit even without a content-length header", async () => {
+    const result = await readLimitedJson(new Request("https://local.test/api", {
+      method: "POST",
+      body: JSON.stringify({ value: "x".repeat(9_000) }),
+    }));
+    expect(result).toEqual({ ok: false, reason: "too_large" });
   });
 });

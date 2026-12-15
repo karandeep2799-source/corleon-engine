@@ -5,5 +5,7 @@ packages:
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
+  '@swc/core': true
+  cbor-extract: true
   esbuild: true
   prisma: true

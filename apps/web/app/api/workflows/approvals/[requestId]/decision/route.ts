@@ -4,6 +4,7 @@ import {
   isAuthorizedWorkflowRequest,
   isValidWorkflowRequestId,
   isWorkflowRuntimeEnabled,
+  readLimitedJson,
 } from "../../../../../../lib/workflows/auth";
 
 export const runtime = "nodejs";
@@ -31,17 +32,19 @@ export async function POST(
     return Response.json({ error: "Invalid requestId" }, { status: 400 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 8_192) {
-    return Response.json({ error: "Request body too large" }, { status: 413 });
+  const parsed = await readLimitedJson(request);
+  if (!parsed.ok) {
+    return Response.json(
+      { error: parsed.reason === "too_large" ? "Request body too large" : "Invalid JSON body" },
+      { status: parsed.reason === "too_large" ? 413 : 400 },
+    );
   }
 
-  const body: unknown = await request.json().catch(() => null);
-  if (!body || typeof body !== "object") {
+  if (!parsed.value || typeof parsed.value !== "object") {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const input = body as Partial<DecisionBody>;
+  const input = parsed.value as Partial<DecisionBody>;
   if (
     typeof input.approved !== "boolean" ||
     typeof input.actorId !== "string" ||
