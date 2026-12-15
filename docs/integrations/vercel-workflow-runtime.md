@@ -77,23 +77,24 @@ Use `npx workflow health` and `npx workflow web` while running locally. The Work
 
 The SDK exposes `experimental_lock()` for concurrency limits shared across runs in the same Workflow project and environment. It is available on the Vercel World in Workflow 5.11.0 and requires workflow spec version 11. The default lock concurrency is 1 (mutex); leases range from 1 minute to 1 day and default to 1 hour.
 
-Use locks inside a `"use workflow"` function, not in an API route or a `"use step"` function:
+The order-confirmation workflow uses this API to serialize sends for the same opaque order ID across concurrent runs:
 
 ```ts
 import { experimental_lock } from "workflow";
 
-export async function runAgentForResource(resourceKey: string) {
+export async function orderConfirmationWorkflow(order: OrderConfirmationInput) {
   "use workflow";
 
-  await using slot = await experimental_lock(
-    `agent-resource:${resourceKey}`,
+  await using lock = await experimental_lock(
+    `corleon:order-confirmation:${order.orderId}`,
     { concurrency: 1, lease: "10m" },
   );
 
-  // Invoke the durable agent step while the lock is held.
-  return await executeAgentStep(resourceKey, slot.fencingToken);
+  return await sendOrderConfirmation(order);
 }
 ```
+
+The workflow validates the order ID before using it as a lock key. The send step uses a stable SHA-256-derived, order-scoped Resend idempotency key and a bounded HTTP timeout. The lock serializes concurrent sends; provider idempotency remains the final duplicate-send safeguard. The fencing token is not currently passed to Resend because the email API does not expose a fencing-token contract.
 
 The example's `executeAgentStep` must be implemented as a separate idempotent `"use step"` in the consuming agent workflow. Choose opaque, non-PII lock keys (maximum 512 UTF-8 bytes). Keep the same concurrency setting for every call using a given key. A lease expiry causes subsequent workflow operations under that lock to fail with `LockLostError`; it does not cancel a step that is already running. For external resources that can enforce fencing, persist the `fencingToken` as a 64-bit integer and reject stale tokens.
 
