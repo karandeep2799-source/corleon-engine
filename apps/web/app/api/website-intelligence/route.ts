@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { crawlWebsite } from '@/src/lib/website-intelligence/crawler';
+import { crawlWebsite } from '../../../src/lib/website-intelligence/crawler';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
