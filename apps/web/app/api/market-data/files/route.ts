@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { isValidTradeDate, listMassiveDailyFiles, MASSIVE_DATASETS, type MassiveDataset } from '../../../../src/lib/massive-flat-files';
 
@@ -11,7 +12,7 @@ function authorized(request: NextRequest) {
   const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
   const left = Buffer.from(supplied);
   const right = Buffer.from(expected);
-  return left.length === right.length && left.length > 0 && require('node:crypto').timingSafeEqual(left, right);
+  return left.length === right.length && left.length > 0 && timingSafeEqual(left, right);
 }
 
 export async function GET(request: NextRequest) {
