@@ -1,4 +1,5 @@
-import { FatalError, getStepMetadata } from "workflow";
+import { createHash } from "node:crypto";
+import { FatalError } from "workflow";
 
 export type OrderConfirmationInput = {
   orderId: string;
@@ -37,7 +38,7 @@ export async function sendOrderConfirmation(
     throw new FatalError("Order confirmation recipient email is invalid");
   }
 
-  const { stepId } = getStepMetadata();
+  const idempotencyDigest = createHash("sha256").update(order.orderId).digest("hex");
   const customerName = escapeHtml(order.customerName || "there");
   const orderReference = escapeHtml(order.externalId);
   const amount = escapeHtml(order.amount);
@@ -48,8 +49,9 @@ export async function sendOrderConfirmation(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": `order-confirmation:${stepId}`,
+      "Idempotency-Key": `order-confirmation:${idempotencyDigest}`,
     },
+    signal: AbortSignal.timeout(30_000),
     body: JSON.stringify({
       from,
       to: [order.email],
