@@ -46,20 +46,20 @@ export async function GET() {
     }, { status: 500 });
   }
 
-  const origin = baseUrl.origin;
+  const apiUrl = (path: string) => new URL(`${baseUrl.pathname.replace(/\\/$/, '')}${path}`, baseUrl.origin);
   const headers = { Authorization: `Api-Token ${token}`, Accept: 'application/json' };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
 
   try {
     const [entitiesResponse, cpuResponse, memoryResponse] = await Promise.all([
-      fetch(new URL('/api/v2/entities?entitySelector=type(HOST)&pageSize=1&from=now-15m', origin), {
+      fetch(apiUrl('/api/v2/entities?entitySelector=type(HOST)&pageSize=1&from=now-15m'), {
         headers, signal: controller.signal, cache: 'no-store',
       }),
-      fetch(new URL('/api/v2/metrics/query?metricSelector=builtin%3Ahost.cpu.usage%3AsplitBy()%3Aavg&from=now-15m&resolution=Inf', origin), {
+      fetch(apiUrl('/api/v2/metrics/query?metricSelector=builtin%3Ahost.cpu.usage%3AsplitBy()%3Aavg&from=now-15m&resolution=Inf'), {
         headers, signal: controller.signal, cache: 'no-store',
       }),
-      fetch(new URL('/api/v2/metrics/query?metricSelector=builtin%3Ahost.mem.usage%3AsplitBy()%3Aavg&from=now-15m&resolution=Inf', origin), {
+      fetch(apiUrl('/api/v2/metrics/query?metricSelector=builtin%3Ahost.mem.usage%3AsplitBy()%3Aavg&from=now-15m&resolution=Inf'), {
         headers, signal: controller.signal, cache: 'no-store',
       }),
     ]);
