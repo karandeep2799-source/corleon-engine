@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import './business-os.css';
 
 type Section = 'Overview' | 'AI Command' | 'CRM' | 'Finance' | 'Automations' | 'AI Agents' | 'Governance';
