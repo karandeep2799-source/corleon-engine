@@ -2,7 +2,7 @@
 
 ## Scope
 
-The web workspace uses the official `workflow` SDK at a pinned version and wraps the existing Next.js configuration with `withWorkflow()`. Turborepo caches the generated `.well-known/workflow` routes.
+The web workspace uses the official `workflow` SDK pinned to `5.11.0` 5.11.0 and wraps the existing Next.js configuration with `withWorkflow()`. Turborepo caches the generated `.well-known/workflow` routes.
 
 The first runtime capability is a durable approval gate. It is intentionally isolated from payments, refunds, trading, billing, and other irreversible actions.
 
@@ -71,3 +71,32 @@ pnpm build
 ```
 
 Use `npx workflow health` and `npx workflow web` while running locally. The Workflow SDK's version-matched documentation is bundled under `node_modules/workflow/docs/`.
+
+
+## Workflow 5.11.0 concurrency locks
+
+The SDK exposes `experimental_lock()` for concurrency limits shared across runs in the same Workflow project and environment. It is available on the Vercel World in Workflow 5.11.0 and requires workflow spec version 11. The default lock concurrency is 1 (mutex); leases range from 1 minute to 1 day and default to 1 hour.
+
+Use locks inside a `"use workflow"` function, not in an API route or a `"use step"` function:
+
+```ts
+import { experimental_lock } from "workflow";
+
+export async function runAgentForResource(resourceKey: string) {
+  "use workflow";
+
+  await using slot = await experimental_lock(
+    `agent-resource:${resourceKey}`,
+    { concurrency: 1, lease: "10m" },
+  );
+
+  // Invoke the durable agent step while the lock is held.
+  return await executeAgentStep(resourceKey, slot.fencingToken);
+}
+```
+
+The example's `executeAgentStep` must be implemented as a separate idempotent `"use step"` in the consuming agent workflow. Choose opaque, non-PII lock keys (maximum 512 UTF-8 bytes). Keep the same concurrency setting for every call using a given key. A lease expiry causes subsequent workflow operations under that lock to fail with `LockLostError`; it does not cancel a step that is already running. For external resources that can enforce fencing, persist the `fencingToken` as a 64-bit integer and reject stale tokens.
+
+Do not hold a lock while waiting on a long-lived approval hook, human response, or unbounded sleep. Do not treat a lock as payment idempotency: payment and email side effects still require provider-level idempotency keys and durable domain-level uniqueness constraints.
+
+This integration uses Vercel's managed Workflow World. The PostgreSQL Workflow World's `0037_add_locks` bootstrap migration is not applicable unless Corleon explicitly adopts the PostgreSQL World backend. No Prisma schema migration is required for Vercel-managed locks.
