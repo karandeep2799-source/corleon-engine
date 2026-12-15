@@ -96,7 +96,7 @@ export async function orderConfirmationWorkflow(order: OrderConfirmationInput) {
 
 The workflow validates the order ID before using it as a lock key. The send step uses a stable SHA-256-derived, order-scoped Resend idempotency key and a bounded HTTP timeout. The lock serializes concurrent sends; provider idempotency remains the final duplicate-send safeguard. The fencing token is not currently passed to Resend because the email API does not expose a fencing-token contract.
 
-The example's `executeAgentStep` must be implemented as a separate idempotent `"use step"` in the consuming agent workflow. Choose opaque, non-PII lock keys (maximum 512 UTF-8 bytes). Keep the same concurrency setting for every call using a given key. A lease expiry causes subsequent workflow operations under that lock to fail with `LockLostError`; it does not cancel a step that is already running. For external resources that can enforce fencing, persist the `fencingToken` as a 64-bit integer and reject stale tokens.
+Choose opaque, non-PII lock keys (maximum 512 UTF-8 bytes). Keep the same concurrency setting for every call using a given key. A lease expiry causes subsequent workflow operations under that lock to fail with `LockLostError`; it does not cancel a step that is already running. For external resources that can enforce fencing, persist the `fencingToken` as a 64-bit integer and reject stale tokens.
 
 Do not hold a lock while waiting on a long-lived approval hook, human response, or unbounded sleep. Do not treat a lock as payment idempotency: payment and email side effects still require provider-level idempotency keys and durable domain-level uniqueness constraints.
 
