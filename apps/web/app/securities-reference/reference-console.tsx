@@ -104,7 +104,6 @@ const styles: Record<string, React.CSSProperties> = {
   orbit:{width:190,height:190,border:"1px solid #35485c",borderRadius:"50%",position:"relative",display:"grid",placeItems:"center",background:"radial-gradient(circle,#1c2a39 0%,#101923 60%,transparent 61%)",fontSize:28,fontWeight:800,color:"#d7e2ed",boxShadow:"0 0 80px #263e552e"},
   metrics:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",borderTop:"1px solid #26303b",borderBottom:"1px solid #26303b",marginBottom:30},
   metric:{padding:"22px 18px",borderRight:"1px solid #26303b",display:"flex",flexDirection:"column",gap:7},metricLabel:{fontSize:9,color:"#7f91a5",letterSpacing:".13em"},metricValue:{fontSize:27,fontWeight:750},metricNote:{fontSize:11,color:"#8290a0"},
-  metricLabel:{fontSize:9,color:"#7f91a5",letterSpacing:".13em"},metricValue:{fontSize:27,fontWeight:750},metricNote:{fontSize:11,color:"#8290a0"},
   workspace:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,320px),1fr))",gap:18},
   panel:{background:"#121b26",border:"1px solid #293746",borderRadius:14,padding:"28px clamp(18px,3vw,34px)"},
   panelHead:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:14,marginBottom:30},panelTitle:{fontSize:25,letterSpacing:"-.035em",margin:"0 0 10px"},
