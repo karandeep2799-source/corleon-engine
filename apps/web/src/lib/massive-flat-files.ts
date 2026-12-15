@@ -48,15 +48,15 @@ export async function listMassiveDailyFiles(dataset: MassiveDataset, date: strin
   const params = new URLSearchParams({ 'list-type': '2', prefix });
   const query = canonicalQuery(params);
   const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
   const host = url.host;
   const payloadHash = sha256('');
-  const canonicalHeaders = `host:${host}\\nx-amz-content-sha256:${payloadHash}\\nx-amz-date:${amzDate}\\n`;
+  const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
   const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
-  const canonicalRequest = ['GET', url.pathname, query, canonicalHeaders, signedHeaders, payloadHash].join('\\n');
+  const canonicalRequest = ['GET', url.pathname, query, canonicalHeaders, signedHeaders, payloadHash].join('\n');
   const scope = `${dateStamp}/${region}/s3/aws4_request`;
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\n');
   const dateKey = hmac(`AWS4${secretKey}`, dateStamp);
   const regionKey = hmac(dateKey, region);
   const serviceKey = hmac(regionKey, 's3');
@@ -82,12 +82,12 @@ export async function listMassiveDailyFiles(dataset: MassiveDataset, date: strin
   }
 
   const xml = await response.text();
-  const objects = [...xml.matchAll(/<Contents>([\\s\\S]*?)<\\/Contents>/g)];
+  const objects = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)];
   return objects.map((match) => {
     const block = match[1];
-    const key = decodeXml(block.match(/<Key>([\\s\\S]*?)<\\/Key>/)?.[1] ?? '');
-    const size = Number(block.match(/<Size>(\\d+)<\\/Size>/)?.[1] ?? 0);
-    const lastModified = decodeXml(block.match(/<LastModified>([\\s\\S]*?)<\\/LastModified>/)?.[1] ?? '');
+    const key = decodeXml(block.match(/<Key>([\s\S]*?)<\/Key>/)?.[1] ?? '');
+    const size = Number(block.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0);
+    const lastModified = decodeXml(block.match(/<LastModified>([\s\S]*?)<\/LastModified>/)?.[1] ?? '');
     return { key, size, lastModified };
   }).filter((file) => file.key.endsWith('.csv.gz'));
 }
@@ -97,7 +97,7 @@ function decodeXml(value: string) {
 }
 
 export function isValidTradeDate(value: string) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
