@@ -10,8 +10,6 @@ importers:
         specifier: 12.4.0
         version: 12.4.0
 
-  packages/securities-reference: {}
-
 packages:
 
   '@pnpm/exe.android-arm64@12.4.0':
@@ -246,6 +244,8 @@ importers:
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.0
+
+  packages/securities-reference: {}
 
 packages:
 
