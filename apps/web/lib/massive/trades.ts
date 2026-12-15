@@ -90,7 +90,7 @@ export function validateMassiveTradesQuery(input: {
   }
 
   const cursor = input.cursor?.trim() || undefined;
-  if (cursor && (cursor.length > 4096 || !/^[A-Za-z0-9_~.=-]+$/.test(cursor))) {
+  if (cursor && (cursor.length > 4096 || !/^[A-Za-z0-9_~.+=/-]+$/.test(cursor))) {
     throw new MassiveApiError("Invalid pagination cursor.", 400);
   }
 
