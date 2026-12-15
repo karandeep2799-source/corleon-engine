@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import './business-os.css';
 
@@ -57,7 +58,7 @@ export default function BusinessOSPage() {
   return (
     <main className={dark ? 'business-os dark' : 'business-os light'}>
       <aside className="sidebar">
-        <a className="brand" href="/"><span className="brand-mark">C</span><span>corleon<span className="brand-light">.</span><small>BUSINESS OS</small></span></a>
+        <Link className="brand" href="/"><span className="brand-mark">C</span><span>corleon<span className="brand-light">.</span><small>BUSINESS OS</small></span></Link>
         <div className="workspace-switch"><span className="workspace-avatar">R</span><span><b>My Business</b><small>Owner workspace</small></span><span className="chevron">⌄</span></div>
         <p className="nav-caption">WORKSPACE</p>
         <nav className="side-nav">{nav.map((item) => <button key={item.label} className={section === item.label ? 'nav-item active' : 'nav-item'} onClick={() => setSection(item.label)}><span className="nav-icon">{item.icon}</span>{item.label}{item.label === 'Governance' && <span className="nav-lock">●</span>}</button>)}</nav>
