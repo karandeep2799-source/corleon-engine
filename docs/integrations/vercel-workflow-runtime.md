@@ -101,3 +101,8 @@ Choose opaque, non-PII lock keys (maximum 512 UTF-8 bytes). Keep the same concur
 Do not hold a lock while waiting on a long-lived approval hook, human response, or unbounded sleep. Do not treat a lock as payment idempotency: payment and email side effects still require provider-level idempotency keys and durable domain-level uniqueness constraints.
 
 This integration uses Vercel's managed Workflow World. The PostgreSQL Workflow World's `0037_add_locks` bootstrap migration is not applicable unless Corleon explicitly adopts the PostgreSQL World backend. No Prisma schema migration is required for Vercel-managed locks.
+
+
+## Supply-chain policy
+
+The Workflow 5.11.0 dependency graph was published less than the repository's default 24-hour package-age window. To install this specifically requested official release without disabling the guard, `pnpm-workspace.yaml` contains exact-version `minimumReleaseAgeExclude` entries for the 17 Workflow packages resolved by the lockfile. This does not exempt future versions or the broader `@workflow/*` namespace; subsequent upgrades remain subject to the normal release-age check.
