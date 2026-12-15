@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/production-vercel-recovery, feat/vercel-workflow-runtime]
+    branches: [main, fix/production-vercel-recovery]
   pull_request:
     branches: [main]
 
@@ -34,13 +34,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        shell: bash
-        run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == "refs/heads/feat/vercel-workflow-runtime" ]]; then
-            pnpm install --no-frozen-lockfile
-          else
-            pnpm install --frozen-lockfile
-          fi
+        run: pnpm install --frozen-lockfile
 
       - name: Lint web workspace
         run: pnpm lint
@@ -66,7 +60,7 @@ jobs:
   commit-lockfile:
     name: Commit generated pnpm lockfile
     needs: validate
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/vercel-workflow-runtime')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/production-vercel-recovery'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -93,5 +87,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: update pnpm lockfile for Workflow SDK"
+          git commit -m "chore: commit pnpm workspace lockfile"
           git push
