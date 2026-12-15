@@ -13,6 +13,22 @@ function organizationIdFor(object) {
     || null;
 }
 
+async function buildOrderConfirmation(orderId) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { customer: true }
+  });
+  if (!order?.customer?.email) return null;
+  return {
+    orderId: order.id,
+    externalId: order.externalId,
+    email: order.customer.email,
+    customerName: order.customer.name || "there",
+    amount: order.amount.toString(),
+    currency: order.currency
+  };
+}
+
 function isSupportedEvent(type) {
   return type === 'payment_intent.succeeded'
     || type === 'invoice.paid'
@@ -54,7 +70,16 @@ export async function handleStripeWebhook(rawBody, signature) {
   const existing = await prisma.webhookEvent.findUnique({
     where: { provider_externalId: { provider: 'stripe', externalId: event.id } }
   });
-  if (existing?.status === 'PROCESSED') return { duplicate: true, eventId: event.id };
+  if (existing?.status === 'PROCESSED') {
+    const orderConfirmation = existing.type === 'PAYMENT' && existing.orderId
+      ? await buildOrderConfirmation(existing.orderId)
+      : null;
+    return {
+      duplicate: true,
+      eventId: event.id,
+      ...(orderConfirmation ? { orderConfirmation } : {})
+    };
+  }
 
   const webhook = await prisma.webhookEvent.upsert({
     where: { provider_externalId: { provider: 'stripe', externalId: event.id } },
@@ -156,7 +181,14 @@ export async function handleStripeWebhook(rawBody, signature) {
       data: { status: 'PROCESSED', processedAt: new Date(), errorMessage: null }
     });
 
-    return { eventId: event.id, result };
+    const orderConfirmation = event.type === 'payment_intent.succeeded' && result?.orderId
+      ? await buildOrderConfirmation(result.orderId)
+      : null;
+    return {
+      eventId: event.id,
+      result,
+      ...(orderConfirmation ? { orderConfirmation } : {})
+    };
   } catch (error) {
     await prisma.webhookEvent.update({
       where: { id: webhook.id },
