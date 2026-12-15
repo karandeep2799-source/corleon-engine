@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Dataset = 'day_aggs' | 'minute_aggs' | 'trades' | 'quotes';
 type FileEntry = { key: string; size: number; lastModified: string };
@@ -43,8 +43,6 @@ export default function MarketIntelligencePage() {
       .then(setStatus)
       .catch(() => setError('Could not load integration status.'));
   }, []);
-
-  const selected = useMemo(() => labels[dataset], [dataset]);
 
   async function inspectFiles(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
