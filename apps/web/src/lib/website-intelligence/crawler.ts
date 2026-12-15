@@ -60,7 +60,7 @@ async function fetchPublic(input: URL): Promise<{ response: Response; url: URL; 
     await checkHost(url.hostname);
     const response = await fetch(url, {
       redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(12000),
-      headers: { 'user-agent': AGENT, accept: 'text/html,application/xhtml+xml,application/xml,text/xml;q=0.9' },
+      headers: { 'user-agent': AGENT, accept: 'text/html,application/xhtml+xml,application/xml,text/xml,text/plain;q=0.9' },
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
