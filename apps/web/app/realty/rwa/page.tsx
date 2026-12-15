@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import styles from './rwa.module.css';
 
@@ -35,7 +36,7 @@ export default function RwaWorkspace() {
   return (
     <main className={styles.app}>
       <aside className={styles.sidebar}>
-        <a className={styles.brand} href="/" aria-label="Corleon Engine home"><span className={styles.brandMark}>C</span><span>corleon<span className={styles.brandLight}>.</span></span></a>
+        <Link className={styles.brand} href="/" aria-label="Corleon Engine home"><span className={styles.brandMark}>C</span><span>corleon<span className={styles.brandLight}>.</span></span></Link>
         <div className={styles.workspaceLabel}>WORKSPACE</div>
         <a className={styles.navItem} href="/business"><span>◫</span> Command center</a>
         <a className={styles.navItem} href="/realty/rwa" aria-current="page"><span>▦</span> Realty &amp; RWA</a>
