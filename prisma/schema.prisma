@@ -690,3 +690,12 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
 }
+
+model WorkflowApprovalDecision {
+  requestId String   @id @db.Uuid
+  approved  Boolean
+  actorId   String
+  reason    String?
+  decidedAt DateTime
+  createdAt DateTime @default(now())
+}
