@@ -4,6 +4,7 @@ import {
   listRepositoryCommits,
   validateCommitQuery,
 } from "../../../../../lib/github/commits";
+import { assertAllowedGitHubRepository } from "../../../../../lib/github/repository-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
       page: url.searchParams.get("page"),
       perPage: url.searchParams.get("per_page"),
     });
+    assertAllowedGitHubRepository(query.owner, query.repo);
     const data = await listRepositoryCommits(query);
     return NextResponse.json(
       { provider: "github", dataType: "commits", data },
