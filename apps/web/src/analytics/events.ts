@@ -42,20 +42,10 @@ export function sanitizeAnalyticsProperties(
   const safe: SafeAnalyticsProperties = {};
   for (const key of ALLOWED_PROPERTIES[eventName]) {
     const value = properties[key];
-    if (value === null || typeof value === 'boolean') {
-      safe[key] = value;
-      continue;
-    }
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      safe[key] = value;
-      continue;
-    }
-    if (typeof value === 'string') {
-      const allowed = ENUM_VALUES[key];
-      if (allowed && !allowed.includes(value)) continue;
-      const normalized = value.trim().slice(0, 255);
-      if (normalized) safe[key] = normalized;
-    }
+    const allowed = ENUM_VALUES[key];
+    if (!allowed || typeof value !== 'string' || !allowed.includes(value)) continue;
+    const normalized = value.trim().slice(0, 255);
+    if (normalized) safe[key] = normalized;
   }
   return safe;
 }
