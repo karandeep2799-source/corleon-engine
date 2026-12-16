@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GitHubApiError } from "../../../../../lib/github/commits";
+import { assertAllowedGitHubRepository } from "../../../../../lib/github/repository-access";
 import {
   listCommitCheckRuns,
   validateCheckRunQuery,
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
       repo: params.get("repo"),
       ref: params.get("ref"),
     });
+    assertAllowedGitHubRepository(query.owner, query.repo);
     const data = await listCommitCheckRuns(query);
     return NextResponse.json({ provider: "github", dataType: "check_runs", data }, { headers });
   } catch (error) {
