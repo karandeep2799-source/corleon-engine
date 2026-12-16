@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { trackCorleonEvent, getMessageLengthBucket } from '../src/analytics/client';
 type Provider='openai'|'anthropic'|'google'; type View='home'|'chat'|'agents'|'knowledge'|'tasks'|'integrations'|'activity'|'settings';
 type Message={role:'user'|'assistant';content:string;id:string}; type ProviderStatus={id:Provider;name:string;configured:boolean;model:string};
 const nav:{id:View;label:string;icon:string}[]=[{id:'home',label:'Command center',icon:'⌂'},{id:'chat',label:'AI workspace',icon:'✳'},{id:'agents',label:'Agents',icon:'◈'},{id:'knowledge',label:'Knowledge hub',icon:'▤'},{id:'tasks',label:'Tasks & workflows',icon:'✓'},{id:'integrations',label:'Integrations',icon:'⌘'},{id:'activity',label:'Activity',icon:'↗'}];
@@ -17,10 +18,10 @@ export default function Home(){
  },[]);
  useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'})},[messages,busy]);
  async function refresh(){setLoading(true);try{const r=await fetch('/api/ai/status',{cache:'no-store'});const d=await r.json();if(r.ok&&Array.isArray(d.providers))setProviders(d.providers);setProtectedAccess(Boolean(d.accessControlEnabled))}catch{setError('Could not reach Corleon services. Check your connection.')}finally{setLoading(false)}}
- function choose(v:View){setView(v);setMobile(false);setError('')}
+ function choose(v:View){setView(v);setMobile(false);setError('');trackCorleonEvent('workspace_viewed',{view:v})}
  function saveToken(){const value=tokenInput.trim();if(!value){setError('Enter your private Corleon AI access token.');return}sessionStorage.setItem('corleon-ai-access',value);setToken(value);setError('')}
  async function send(e?:FormEvent){e?.preventDefault();const text=draft.trim();if(!text||busy)return;if(!token){setError('Add your private access token in Settings to unlock AI chat.');choose('settings');return}
- const next=[...messages,{role:'user' as const,content:text,id:crypto.randomUUID()}];setMessages(next);setDraft('');setBusy(true);setError('');
+ const next=[...messages,{role:'user' as const,content:text,id:crypto.randomUUID()}];setMessages(next);setDraft('');setBusy(true);setError('');trackCorleonEvent('ai_chat_submitted',{provider,message_length_bucket:getMessageLengthBucket(text.length)});
  try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'content-type':'application/json','x-corleon-access-token':token},body:JSON.stringify({provider,messages:next.slice(-20).map(({role,content})=>({role,content}))})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'AI request failed.');setMessages(current=>[...current,{role:'assistant',content:d.message,id:crypto.randomUUID()}])}
  catch(cause){setError(cause instanceof Error?cause.message:'Something went wrong. Try again.')}finally{setBusy(false)}}
  const ready=useMemo(()=>providers.filter(p=>p.configured),[providers]),active=providers.find(p=>p.id===provider),title=nav.find(n=>n.id===view)?.label||'Command center';
