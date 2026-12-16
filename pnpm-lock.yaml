@@ -11,6 +11,9 @@ importers:
         version: 12.4.0
 
 packages:
+  '@vercel/analytics@2.0.1':
+    resolution: {tarball: https://registry.npmjs.org/@vercel/analytics/-/analytics-2.0.1.tgz}
+
 
   '@pnpm/exe.android-arm64@12.4.0':
     resolution: {integrity: sha512-sAwslzCw74OpqK2P9l39cgdrRWHSqf5wEjB58JEzeVX6wdLvaHyg9i/GeRK5Ou6PZNA3AkD4yLO3c/y7UqOf8w==}
@@ -95,6 +98,8 @@ packages:
     hasBin: true
 
 snapshots:
+  '@vercel/analytics@2.0.1': {}
+
 
   '@pnpm/exe.android-arm64@12.4.0':
     optional: true
@@ -194,6 +199,9 @@ importers:
       '@corleon/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@vercel/analytics':
+        specifier: ^2.0.1
+        version: 2.0.1
       next:
         specifier: ^16.0.0
         version: 16.4.3(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
