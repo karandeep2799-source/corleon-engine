@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
 
+# Require dependencies to be published for at least 24 hours before
+# pnpm will resolve them, reducing exposure to newly published malicious releases.
+minimumReleaseAge: 1440
+
+# Explicitly approve packages allowed to run install/build lifecycle scripts.
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
