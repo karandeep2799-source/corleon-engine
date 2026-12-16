@@ -29,12 +29,18 @@ describe("validateArtifactWrite", () => {
     expect(validateArtifactWrite({ body: "# Report", type: "generic" }, "PUT").type).toBe("generic");
     expect(validateArtifactWrite({ body: "<h1>Report</h1>", type: "embedded_html" }, "PUT").type).toBe("embedded_html");
   });
+  it("accepts commit-only PATCH updates and preserves the commit SHA", () => {
+    const commitOid = "a".repeat(40);
+    expect(validateArtifactWrite({ commit_oid: commitOid }, "PATCH")).toEqual({ commit_oid: commitOid });
+    expect(() => validateArtifactWrite({}, "PATCH")).toThrow(/body or commit_oid/);
+    expect(() => validateArtifactWrite({ commit_oid: "abc" }, "PATCH")).toThrow(/commit_oid/);
+  });
   it("rejects oversized, empty and invalid payloads and immutable type patches", () => {
     expect(() => validateArtifactWrite({ body: "" }, "PUT")).toThrow(/body/);
     expect(() => validateArtifactWrite({ body: "x".repeat(100_001) }, "PUT")).toThrow(/body/);
     expect(() => validateArtifactWrite({ body: "ok", type: "unknown" }, "PUT")).toThrow(/type/);
     expect(() => validateArtifactWrite({ type: "generic", body: "ok" }, "PATCH")).toThrow(/immutable/);
-    expect(() => validateArtifactWrite({ commit_oid: "abc" }, "PATCH")).toThrow(/commit_oid/);
+    expect(() => validateArtifactWrite({ body: 42 }, "PATCH")).toThrow(/body/);
   });
 });
 
@@ -61,6 +67,19 @@ describe("GitHub pull request artifact API", () => {
     const query = validateArtifactQuery({ owner: "octocat", repo: "repo", pullNumber: "9", identifier: "42" });
     await getPullRequestArtifact(query);
     await expect(getPullRequestArtifact({ ...query, identifier: "report" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("sends commit-only PATCH updates without dropping the request body", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "test-secret");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 1 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const query = validateArtifactQuery({ owner: "octocat", repo: "repo", pullNumber: "9", identifier: "ci-report" });
+    const commitOid = "b".repeat(40);
+    const body = validateArtifactWrite({ commit_oid: commitOid }, "PATCH");
+    await writePullRequestArtifact(query, "PATCH", body);
+    const [, init] = fetchMock.mock.calls[0] as [string | URL, RequestInit];
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toEqual({ commit_oid: commitOid });
   });
 
   it("writes, updates and deletes only through the expected methods", async () => {
