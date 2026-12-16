@@ -8,13 +8,13 @@ export type MassiveLocale = (typeof MASSIVE_LOCALES)[number];
 
 export type MassiveExchange = {
   id: number;
-  acronym: string;
+  acronym?: string;
   asset_class: MassiveAssetClass;
   locale: MassiveLocale;
-  mic: string;
+  mic?: string;
   name: string;
-  operating_mic: string;
-  participant_id: string;
+  operating_mic?: string;
+  participant_id?: string;
   type: "exchange" | "TRF" | "SIP";
   url?: string;
 };
@@ -38,21 +38,26 @@ export class MassiveExchangesError extends Error {
   }
 }
 
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === "string";
+}
+
 function isExchange(value: unknown): value is MassiveExchange {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const exchange = value as Record<string, unknown>;
   return (
     Number.isSafeInteger(exchange.id) &&
-    typeof exchange.acronym === "string" &&
+    typeof exchange.name === "string" &&
+    exchange.name.length > 0 &&
     typeof exchange.asset_class === "string" &&
     (MASSIVE_ASSET_CLASSES as readonly string[]).includes(exchange.asset_class) &&
     typeof exchange.locale === "string" &&
     (MASSIVE_LOCALES as readonly string[]).includes(exchange.locale) &&
-    typeof exchange.mic === "string" &&
-    typeof exchange.name === "string" &&
-    typeof exchange.operating_mic === "string" &&
-    typeof exchange.participant_id === "string" &&
     ["exchange", "TRF", "SIP"].includes(String(exchange.type)) &&
+    isOptionalString(exchange.acronym) &&
+    isOptionalString(exchange.mic) &&
+    isOptionalString(exchange.operating_mic) &&
+    isOptionalString(exchange.participant_id) &&
     (exchange.url === undefined ||
       (typeof exchange.url === "string" && isSafeHttpUrl(exchange.url)))
   );
@@ -61,7 +66,12 @@ function isExchange(value: unknown): value is MassiveExchange {
 function isSafeHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      Boolean(url.hostname) &&
+      !url.username &&
+      !url.password
+    );
   } catch {
     return false;
   }
@@ -126,21 +136,25 @@ export async function getMassiveExchanges(
   }
 
   const payload: unknown = await response.json().catch(() => null);
-  if (!payload || typeof payload !== "object") {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new MassiveExchangesError("Massive returned an invalid response.", 502);
   }
 
   const body = payload as Record<string, unknown>;
-  if (!Array.isArray(body.results) || !body.results.every(isExchange)) {
+  const rawResults = body.results === undefined ? [] : body.results;
+  if (!Array.isArray(rawResults) || !rawResults.every(isExchange)) {
     throw new MassiveExchangesError("Massive returned an unexpected exchanges response.", 502);
   }
 
-  return {
-    count: typeof body.count === "number" && Number.isSafeInteger(body.count)
+  const count =
+    typeof body.count === "number" && Number.isSafeInteger(body.count) && body.count >= 0
       ? body.count
-      : body.results.length,
+      : rawResults.length;
+
+  return {
+    count,
     requestId: typeof body.request_id === "string" ? body.request_id : null,
-    results: body.results,
+    results: rawResults,
     status: typeof body.status === "string" ? body.status : "OK",
   };
 }
