@@ -82,14 +82,25 @@ export async function listMassiveDailyFiles(dataset: MassiveDataset, date: strin
   }
 
   const xml = await response.text();
-  const objects = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)];
-  return objects.map((match) => {
-    const block = match[1];
-    const key = decodeXml(block.match(/<Key>([\s\S]*?)<\/Key>/)?.[1] ?? '');
-    const size = Number(block.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0);
-    const lastModified = decodeXml(block.match(/<LastModified>([\s\S]*?)<\/LastModified>/)?.[1] ?? '');
+  const blocks = xml.split('<Contents>').slice(1)
+    .map((chunk) => chunk.split('</Contents>')[0])
+    .filter(Boolean);
+  return blocks.map((block) => {
+    const key = decodeXml(extractXmlTag(block, 'Key'));
+    const size = Number(extractXmlTag(block, 'Size') || 0);
+    const lastModified = decodeXml(extractXmlTag(block, 'LastModified'));
     return { key, size, lastModified };
   }).filter((file) => file.key.endsWith('.csv.gz'));
+}
+
+function extractXmlTag(xml: string, tag: string) {
+  const opening = '<' + tag + '>';
+  const closing = '</' + tag + '>';
+  const start = xml.indexOf(opening);
+  if (start < 0) return '';
+  const valueStart = start + opening.length;
+  const end = xml.indexOf(closing, valueStart);
+  return end < 0 ? '' : xml.slice(valueStart, end);
 }
 
 function decodeXml(value: string) {
