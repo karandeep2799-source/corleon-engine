@@ -45,4 +45,4 @@ pnpm --filter @corleon/web lint
 pnpm --filter @corleon/web build
 ```
 
-Custom Events are not guaranteed to appear in the dashboard until Web Analytics is enabled and the deployment is running on an eligible plan.
+Custom Events are not guaranteed to appear in the dashboard until Web Analytics is enabled and the deployment is running on an eligible plan. The SDK intentionally does not emit analytics events in local development mode, so verify event delivery in an eligible Vercel deployment.
