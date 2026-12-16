@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 type Dataset = 'day_aggs' | 'minute_aggs' | 'trades' | 'quotes';
 type FileEntry = { key: string; size: number; lastModified: string };
@@ -37,11 +38,15 @@ export default function MarketIntelligencePage() {
   const [searched, setSearched] = useState(false);
 
   useEffect(() => {
-    setToken(sessionStorage.getItem('corleon-ai-access') ?? '');
+    const timeout = window.setTimeout(() => {
+      const savedToken = sessionStorage.getItem('corleon-ai-access');
+      if (savedToken) setToken(savedToken);
+    }, 0);
     fetch('/api/market-data/status', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error('Unable to load integration status.')))
       .then(setStatus)
       .catch(() => setError('Could not load integration status.'));
+    return () => window.clearTimeout(timeout);
   }, []);
 
   async function inspectFiles(event: React.FormEvent<HTMLFormElement>) {
@@ -66,7 +71,7 @@ export default function MarketIntelligencePage() {
   }
 
   return <main className="mi-shell">
-    <header className="mi-top"><a href="/" className="mi-brand"><span>Ｃ</span> CORLEON ENGINE</a><span className="mi-breadcrumb">DATA INTELLIGENCE / HISTORICAL MARKETS</span><span className="mi-mode">READ ONLY · PAPER RESEARCH</span></header>
+    <header className="mi-top"><Link href="/" className="mi-brand"><span>Ｃ</span> CORLEON ENGINE</Link><span className="mi-breadcrumb">DATA INTELLIGENCE / HISTORICAL MARKETS</span><span className="mi-mode">READ ONLY · PAPER RESEARCH</span></header>
     <section className="mi-hero">
       <p className="mi-eyebrow">MARKET INTELLIGENCE / DATA LAKE</p>
       <h1>Historical markets,<br/><em>without the noise.</em></h1>
