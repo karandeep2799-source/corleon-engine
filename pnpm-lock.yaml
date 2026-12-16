@@ -11,9 +11,6 @@ importers:
         version: 12.4.0
 
 packages:
-  '@vercel/analytics@2.0.1':
-    resolution: {tarball: https://registry.npmjs.org/@vercel/analytics/-/analytics-2.0.1.tgz}
-
 
   '@pnpm/exe.android-arm64@12.4.0':
     resolution: {integrity: sha512-sAwslzCw74OpqK2P9l39cgdrRWHSqf5wEjB58JEzeVX6wdLvaHyg9i/GeRK5Ou6PZNA3AkD4yLO3c/y7UqOf8w==}
@@ -98,8 +95,6 @@ packages:
     hasBin: true
 
 snapshots:
-  '@vercel/analytics@2.0.1': {}
-
 
   '@pnpm/exe.android-arm64@12.4.0':
     optional: true
@@ -245,6 +240,9 @@ importers:
         version: 19.3.0
 
 packages:
+  '@vercel/analytics@2.0.1':
+    resolution: {tarball: https://registry.npmjs.org/@vercel/analytics/-/analytics-2.0.1.tgz}
+
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -2778,6 +2776,8 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+  '@vercel/analytics@2.0.1': {}
+
 
   '@babel/code-frame@7.29.7':
     dependencies:
