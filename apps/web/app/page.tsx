@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 type Provider='openai'|'anthropic'|'google'; type View='home'|'chat'|'agents'|'knowledge'|'tasks'|'integrations'|'activity'|'settings';
 type Message={role:'user'|'assistant';content:string;id:string}; type ProviderStatus={id:Provider;name:string;configured:boolean;model:string};
 const nav:{id:View;label:string;icon:string}[]=[{id:'home',label:'Command center',icon:'⌂'},{id:'chat',label:'AI workspace',icon:'✳'},{id:'agents',label:'Agents',icon:'◈'},{id:'knowledge',label:'Knowledge hub',icon:'▤'},{id:'tasks',label:'Tasks & workflows',icon:'✓'},{id:'integrations',label:'Integrations',icon:'⌘'},{id:'activity',label:'Activity',icon:'↗'}];
@@ -28,7 +29,7 @@ export default function Home(){
  return <main className="app-shell">
   <aside className={'sidebar '+(mobile?'sidebar-open':'')}>
    <button className="brand" onClick={()=>choose('home')}><span className="brand-symbol">C</span><span className="brand-copy"><b>corleon<span>.</span></b><small>ENGINE / AI COMMAND</small></span></button>
-   <div className="workspace-label">WORKSPACE</div><nav className="side-nav" aria-label="Main navigation">{nav.map(n=><button key={n.id} className={'nav-link '+(view===n.id?'active':'')} onClick={()=>choose(n.id)}><span className="nav-icon">{n.icon}</span>{n.label}{n.id==='chat'&&<i className="nav-live"/>}</button>)}</nav>
+   <div className="workspace-label">WORKSPACE</div><nav className="side-nav" aria-label="Main navigation">{nav.map(n=><button key={n.id} className={'nav-link '+(view===n.id?'active':'')} onClick={()=>choose(n.id)}><span className="nav-icon">{n.icon}</span>{n.label}{n.id==='chat'&&<i className="nav-live"/>}</button>)}<Link href="/observability/dynatrace" className="nav-link"><span className="nav-icon">◉</span>Observability</Link></nav>
    <div className="sidebar-bottom"><div className="sidebar-status"><i className="status-dot"/>Platform online <small>·</small><span>v1.0</span></div><button className="profile-button" onClick={()=>choose('settings')}><span className="avatar">CE</span><span><b>Owner workspace</b><small>Workspace settings</small></span><span className="profile-more">···</span></button></div>
   </aside>
   <section className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(!mobile)} aria-label="Toggle navigation">☰</button><div className="breadcrumbs">Corleon Engine <span>/</span> <b>{title}</b></div><div className="topbar-right"><span className="environment-pill"><i/>PRIVATE WORKSPACE</span><button className="top-icon" onClick={()=>choose('settings')} aria-label="Settings">⚙</button><span className="avatar top-avatar">CE</span></div></header>
