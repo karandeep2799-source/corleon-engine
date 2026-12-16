@@ -6,7 +6,7 @@ The Business workspace is available at /business inside the existing Next.js app
 
 - PostgreSQL-backed leads and CRM pipeline stages.
 - INR income and expense ledger with integer paise storage (BigInt; no floating-point money).
-- GST-aware invoice drafts with integer basis-point tax calculations.
+- GST-aware invoice drafts with integer basis-point tax calculations; a valid ISSUED → PAID transition posts the invoice total to the income ledger in the same transaction.
 - Persistent tasks, owner approval requests, workflow definitions and audit events.
 - Live dashboard aggregates derived from saved records; no seeded or illustrative financial totals.
 - AI provider health from the existing Corleon AI status endpoint and optional chat through the existing protected AI API.
@@ -40,7 +40,7 @@ This is not yet a multi-user authentication or RBAC implementation. Do not distr
 
 ## Explicit safety boundaries
 
-- Creating an invoice draft or marking it issued/paid updates the internal record only. It does not send an invoice, collect money, initiate a refund or contact a customer.
+- Creating an invoice draft or marking it issued/paid updates internal records only. Marking an invoice PAID also posts its total as income exactly once. It does not send an invoice, collect money, initiate a real payment, initiate a refund or contact a customer. Invoice transitions are restricted to DRAFT → ISSUED/VOID and ISSUED → PAID/VOID; paid and void invoices are terminal.
 - Approval decisions are persisted and audited but do not execute the action being reviewed.
 - Workflow definitions can be saved and paused/activated as configuration, but no scheduler or external-action runner is enabled in this release.
 - AI responses are advisory and do not execute business operations.

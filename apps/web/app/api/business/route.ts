@@ -316,23 +316,63 @@ export async function PATCH(req: NextRequest) {
     }
     if (body.action === "updateInvoiceStatus") {
       const status = body.status;
-      if (!["DRAFT", "ISSUED", "PAID", "VOID"].includes(String(status))) return jsonError("Invalid invoice status.", 400);
+      if (!["ISSUED", "PAID", "VOID"].includes(String(status))) {
+        return jsonError("Invoices can only move to ISSUED, PAID or VOID.", 400);
+      }
       const result = await prisma.$transaction(async tx => {
+        const current = await tx.businessInvoice.findFirst({ where: { id, organizationId } });
+        if (!current) return null;
+        const allowed =
+          (current.status === "DRAFT" && (status === "ISSUED" || status === "VOID")) ||
+          (current.status === "ISSUED" && (status === "PAID" || status === "VOID"));
+        if (!allowed) return null;
+
+        const now = new Date();
         const changed = await tx.businessInvoice.updateMany({
-          where: { id, organizationId, status: { not: "VOID" } },
+          where: { id, organizationId, status: current.status },
           data: {
-            status: status as "DRAFT" | "ISSUED" | "PAID" | "VOID",
-            issuedAt: status === "ISSUED" ? new Date() : undefined,
-            paidAt: status === "PAID" ? new Date() : status === "ISSUED" || status === "DRAFT" ? null : undefined,
+            status: status as "ISSUED" | "PAID" | "VOID",
+            ...(status === "ISSUED" ? { issuedAt: now } : {}),
+            ...(status === "PAID" ? { paidAt: now } : {}),
           },
         });
-        if (!changed.count) return null;
+        if (changed.count !== 1) return null;
+
         const item = await tx.businessInvoice.findFirst({ where: { id, organizationId } });
-        if (item) await audit(tx, organizationId, "UPDATE", "BusinessInvoice", id, { status });
+        if (!item) return null;
+
+        if (status === "PAID") {
+          const transaction = await tx.businessTransaction.create({
+            data: {
+              organizationId,
+              kind: "INCOME",
+              description: "Invoice payment · " + item.invoiceNumber,
+              category: "Invoice payment",
+              party: item.customerName,
+              reference: item.invoiceNumber,
+              amountPaise: item.totalPaise,
+              currency: "INR",
+              happenedAt: now,
+            },
+          });
+          await audit(tx, organizationId, "CREATE", "BusinessTransaction", transaction.id, {
+            kind: "INCOME",
+            amountPaise: transaction.amountPaise.toString(),
+            description: transaction.description,
+            invoiceNumber: item.invoiceNumber,
+          });
+        }
+
+        await audit(tx, organizationId, "UPDATE", "BusinessInvoice", id, { status, invoiceNumber: item.invoiceNumber });
         return item;
       });
-      if (!result) return jsonError("Invoice not found or voided.", 404);
-      return NextResponse.json({ ...result, subtotalPaise: paiseString(result.subtotalPaise), taxPaise: paiseString(result.taxPaise), totalPaise: paiseString(result.totalPaise) });
+      if (!result) return jsonError("Invoice not found or this invoice state transition is not allowed.", 409);
+      return NextResponse.json({
+        ...result,
+        subtotalPaise: paiseString(result.subtotalPaise),
+        taxPaise: paiseString(result.taxPaise),
+        totalPaise: paiseString(result.totalPaise),
+      });
     }
     return jsonError("Unsupported business update.", 400);
   } catch (error) {
