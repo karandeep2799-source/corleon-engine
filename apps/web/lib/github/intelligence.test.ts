@@ -16,17 +16,33 @@ describe("GitHub repository access policy", () => {
   it("allows only explicitly configured repositories, case-insensitively", () => {
     vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "karandeep2799-source/corleon-engine,octocat/Hello-World");
     expect(() => assertAllowedGitHubRepository("Octocat", "hello-world")).not.toThrow();
-    expect(() => assertAllowedGitHubRepository("octocat", "another-repo"))
-      .toThrow(expect.objectContaining({ status: 403 }));
+    try {
+      assertAllowedGitHubRepository("octocat", "another-repo");
+      throw new Error("Expected repository access to be denied.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(GitHubApiError);
+      expect((error as GitHubApiError).status).toBe(403);
+    }
   });
 
   it("fails closed when the allowlist is missing or malformed", () => {
     vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "");
-    expect(() => assertAllowedGitHubRepository("octocat", "repo"))
-      .toThrow(expect.objectContaining({ status: 503 }));
+    try {
+      assertAllowedGitHubRepository("octocat", "repo");
+      throw new Error("Expected missing allowlist to fail closed.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(GitHubApiError);
+      expect((error as GitHubApiError).status).toBe(503);
+    }
+
     vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "octocat/*");
-    expect(() => assertAllowedGitHubRepository("octocat", "repo"))
-      .toThrow(expect.objectContaining({ status: 503 }));
+    try {
+      assertAllowedGitHubRepository("octocat", "repo");
+      throw new Error("Expected malformed allowlist to fail closed.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(GitHubApiError);
+      expect((error as GitHubApiError).status).toBe(503);
+    }
   });
 });
 
