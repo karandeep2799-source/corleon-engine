@@ -72,12 +72,52 @@ describe("getMassiveExchanges", () => {
     expect(requestedUrl.searchParams.get("apiKey")).toBe("test-secret");
   });
 
-  it("rejects malformed records and unsafe exchange URLs", async () => {
+  it("accepts valid records when documented optional fields are absent", async () => {
+    process.env.MASSIVE_API_KEY = "test-secret";
+    const minimalExchange = {
+      id: 12,
+      asset_class: "fx",
+      locale: "global",
+      name: "Example FX Venue",
+      type: "exchange",
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      status: "OK",
+      results: [minimalExchange],
+    }), { status: 200 })));
+
+    await expect(getMassiveExchanges()).resolves.toMatchObject({
+      count: 1,
+      results: [minimalExchange],
+    });
+  });
+
+  it("rejects malformed optional fields and unsafe exchange URLs", async () => {
+    process.env.MASSIVE_API_KEY = "test-secret";
+    for (const invalid of [
+      { ...exchange, url: "javascript:alert(1)" },
+      { ...exchange, mic: 123 },
+      { ...exchange, url: "https://user:password@example.com" },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        results: [invalid],
+      }), { status: 200 })));
+      await expect(getMassiveExchanges()).rejects.toMatchObject({ status: 502 });
+    }
+  });
+
+  it("treats an omitted results array as an empty reference result", async () => {
     process.env.MASSIVE_API_KEY = "test-secret";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      results: [{ ...exchange, url: "javascript:alert(1)" }],
+      status: "OK",
+      count: 0,
     }), { status: 200 })));
-    await expect(getMassiveExchanges()).rejects.toMatchObject({ status: 502 });
+
+    await expect(getMassiveExchanges()).resolves.toMatchObject({
+      count: 0,
+      results: [],
+      status: "OK",
+    });
   });
 
   it("maps provider rate limits to a retryable service error", async () => {
