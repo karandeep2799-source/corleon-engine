@@ -20,9 +20,10 @@ describe('Corleon analytics event safeguards', () => {
       view: 'admin-secret-page',
       nested: { customer: 'private' },
     })).toEqual({});
+    expect(sanitizeAnalyticsProperties('workspace_viewed', { view: true })).toEqual({});
   });
 
-  it('limits string values and rejects non-finite numbers', () => {
+  it('retains only valid enum values', () => {
     const result = sanitizeAnalyticsProperties('ai_chat_failed', {
       provider: 'openai',
       duration_bucket: 'over_10s',
