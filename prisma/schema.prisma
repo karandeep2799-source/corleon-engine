@@ -690,3 +690,36 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
 }
+
+
+model MarketTicker {
+  id                String   @id @default(cuid())
+  ticker            String
+  market            String
+  name              String
+  locale            String?
+  type              String?
+  primaryExchange   String?
+  currencyName      String?
+  currencySymbol    String?
+  baseCurrencyName  String?
+  baseCurrencySymbol String?
+  active            Boolean  @default(true)
+  cik               String?
+  compositeFigi     String?
+  shareClassFigi    String?
+  lastUpdatedUtc    DateTime?
+  delistedUtc       DateTime?
+  raw               Json?
+  source            String   @default("massive")
+  syncedAt          DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([market, ticker])
+  @@index([ticker])
+  @@index([name])
+  @@index([market, active])
+  @@index([primaryExchange])
+  @@index([type])
+}
