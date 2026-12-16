@@ -55,7 +55,8 @@ The response includes check-run name, status, conclusion, timestamps, details UR
 Set these server-side environment variables:
 
 - `GITHUB_INTELLIGENCE_ENABLED=true` to enable all GitHub Intelligence routes.
-- `GITHUB_TOKEN` to a fine-grained personal access token or GitHub App installation token scoped to only the required repositories.
+- `GITHUB_ALLOWED_REPOSITORIES` to an explicit comma-separated allowlist of `owner/repository` pairs. Wildcards are not supported; an empty or malformed list disables access.
+- `GITHUB_TOKEN` to a fine-grained personal access token or GitHub App installation token scoped to only the allowlisted repositories.
 
 Minimum fine-grained repository permissions:
 
@@ -63,11 +64,12 @@ Minimum fine-grained repository permissions:
 - **Pull requests: read-only** — pull request metadata.
 - **Checks: read-only** — CI check runs.
 
-Do not grant write permissions for this integration. Never expose the token to browser code, query strings, logs, or API responses. Keep the feature flag disabled until the secret and least-privilege permissions have been configured.
+Do not grant write permissions for this integration. Never expose the token to browser code, query strings, logs, or API responses. Keep the feature flag disabled until the secret, least-privilege permissions, and repository allowlist have been configured.
 
 ## Security and operational behavior
 
-- All routes are GET-only and feature-flagged.
+- All routes are GET-only, feature-flagged, and restricted to exact allowlisted repositories.
+- Missing or malformed allowlist configuration fails closed with HTTP 503; unlisted repositories return HTTP 403.
 - No repository, PR, review, check-run, or workflow mutations.
 - No webhook registration, persistence, scheduled jobs, or migrations.
 - GitHub REST API version header is pinned to `2026-03-10`.
@@ -91,7 +93,7 @@ These are retrieval-time event envelopes, not durable records. A later ingestion
 
 ## Validation
 
-The Vitest suite covers input validation, PR/check-run normalization, event mapping, missing-token behavior, and credential non-disclosure. Run:
+The Vitest suite covers input validation, repository allowlist enforcement, PR/check-run normalization, event mapping, missing-token behavior, and credential non-disclosure. Run:
 
 ```bash
 pnpm test
