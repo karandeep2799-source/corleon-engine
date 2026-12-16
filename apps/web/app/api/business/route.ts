@@ -78,7 +78,7 @@ async function gate(req: NextRequest) {
     return { response: jsonError("Business workspace database is unavailable. Check DATABASE_URL and Prisma migrations.", 503) };
   }
 }
-function paiseString(value: bigint | null | undefined) { return (value ?? 0n).toString(); }
+function paiseString(value: bigint | null | undefined) { return (value ?? BigInt(0)).toString(); }
 async function audit(
   tx: Prisma.TransactionClient, organizationId: string,
   action: "CREATE" | "UPDATE" | "APPROVE" | "REJECT",
@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
       prisma.businessTransaction.findMany({ where: { organizationId }, orderBy: { happenedAt: "desc" }, take: 6 }),
       prisma.businessInvoice.count({ where: { organizationId } }),
     ]);
-    const revenue = income._sum.amountPaise ?? 0n, spent = expenses._sum.amountPaise ?? 0n;
+    const revenue = income._sum.amountPaise ?? BigInt(0), spent = expenses._sum.amountPaise ?? BigInt(0);
     return NextResponse.json({
       organization: { name: session.organization.name, currency: session.organization.currency, timezone: session.organization.timezone },
       period: "current-month", revenuePaise: paiseString(revenue), expensesPaise: paiseString(spent),
@@ -152,9 +152,9 @@ export async function POST(req: NextRequest) {
   try {
     if (action === "createLead") {
       const name = text(body.name, 120);
-      const estimated = body.estimatedValue === undefined || body.estimatedValue === "" ? 0n : parseRupeesToPaise(String(body.estimatedValue));
+      const estimated = body.estimatedValue === undefined || body.estimatedValue === "" ? BigInt(0) : parseRupeesToPaise(String(body.estimatedValue));
       if (!name) return jsonError("A contact name is required.", 400);
-      if (estimated === null || estimated < 0n) return jsonError("Enter a valid non-negative INR amount.", 400);
+      if (estimated === null || estimated < BigInt(0)) return jsonError("Enter a valid non-negative INR amount.", 400);
       const row = await prisma.$transaction(async tx => {
         const lead = await tx.businessLead.create({ data: {
           organizationId, name, company: optionalText(body.company, 120), email: optionalText(body.email, 180),
@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
     if (action === "createTransaction") {
       const description = text(body.description, 180), category = text(body.category, 80), kind = body.kind;
       const amount = parseRupeesToPaise(String(body.amount ?? "")), happenedAt = body.happenedAt ? isoDate(body.happenedAt) : new Date();
-      if (!description || !category || !["INCOME", "EXPENSE"].includes(String(kind)) || amount === null || amount <= 0n || !happenedAt) {
+      if (!description || !category || !["INCOME", "EXPENSE"].includes(String(kind)) || amount === null || amount <= BigInt(0) || !happenedAt) {
         return jsonError("Enter a description, category, valid date and positive INR amount.", 400);
       }
       const row = await prisma.$transaction(async tx => {
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
       const subtotal = parseRupeesToPaise(String(body.subtotal ?? ""));
       const taxRateBps = body.taxRateBps === undefined ? 1800 : Number(body.taxRateBps);
       const dueAt = body.dueAt ? isoDate(body.dueAt) : null;
-      if (!customerName || !description || subtotal === null || subtotal <= 0n || !Number.isInteger(taxRateBps) ||
+      if (!customerName || !description || subtotal === null || subtotal <= BigInt(0) || !Number.isInteger(taxRateBps) ||
           taxRateBps < 0 || taxRateBps > 2800 || (body.dueAt && !dueAt)) {
         return jsonError("Enter a customer, description, positive amount and valid GST rate/date.", 400);
       }

@@ -3,9 +3,9 @@ import { calculateTaxPaise, parseRupeesToPaise } from "./business-money";
 
 describe("business money helpers", () => {
   it("parses INR amounts without floating-point arithmetic", () => {
-    expect(parseRupeesToPaise("12500")).toBe(1_250_000n);
-    expect(parseRupeesToPaise("12500.5")).toBe(1_250_050n);
-    expect(parseRupeesToPaise("0.09")).toBe(9n);
+    expect(parseRupeesToPaise("12500")).toBe(BigInt(1250000));
+    expect(parseRupeesToPaise("12500.5")).toBe(BigInt(1250050));
+    expect(parseRupeesToPaise("0.09")).toBe(BigInt(9));
   });
   it("rejects malformed or over-precise amounts", () => {
     expect(parseRupeesToPaise("-1")).toBeNull();
@@ -14,12 +14,12 @@ describe("business money helpers", () => {
     expect(parseRupeesToPaise("")).toBeNull();
   });
   it("calculates GST using integer basis points and rounding", () => {
-    expect(calculateTaxPaise(100_000n, 1800)).toBe(18_000n);
-    expect(calculateTaxPaise(10_001n, 1800)).toBe(1_800n);
-    expect(calculateTaxPaise(100_000n, 0)).toBe(0n);
+    expect(calculateTaxPaise(BigInt(100000), 1800)).toBe(BigInt(18000));
+    expect(calculateTaxPaise(BigInt(10001), 1800)).toBe(BigInt(1800));
+    expect(calculateTaxPaise(BigInt(100000), 0)).toBe(BigInt(0));
   });
   it("rejects invalid GST input", () => {
-    expect(() => calculateTaxPaise(-1n, 1800)).toThrow();
-    expect(() => calculateTaxPaise(100n, 2801)).toThrow();
+    expect(() => calculateTaxPaise(-BigInt(1), 1800)).toThrow();
+    expect(() => calculateTaxPaise(BigInt(100), 2801)).toThrow();
   });
 });

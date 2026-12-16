@@ -22,7 +22,7 @@ const nav: { label: Section; icon: string }[] = [
 ];
 function money(paise?: string | null) {
   if (!paise) return "₹0.00";
-  try { const value = BigInt(paise); return "₹" + (value / 100n).toLocaleString("en-IN") + "." + (value % 100n).toString().padStart(2, "0"); }
+  try { const value = BigInt(paise); return "₹" + (value / BigInt(100)).toLocaleString("en-IN") + "." + (value % BigInt(100)).toString().padStart(2, "0"); }
   catch { return "₹0.00"; }
 }
 function shortDate(value?: string | null) {
