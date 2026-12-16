@@ -80,7 +80,7 @@ export function validateRepositoryQuery(input: {
     throw new GitHubApiError("state must be open, closed, or all.", 400);
   }
   const perPageRaw = input.perPage ?? "30";
-  if (!/^\\d+$/.test(perPageRaw)) throw new GitHubApiError("per_page must be an integer.", 400);
+  if (!/^\d+$/.test(perPageRaw)) throw new GitHubApiError("per_page must be an integer.", 400);
   const perPage = Number(perPageRaw);
   if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
     throw new GitHubApiError("per_page must be between 1 and 100.", 400);
