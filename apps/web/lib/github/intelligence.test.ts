@@ -17,6 +17,9 @@ describe("GitHub engineering intelligence validation", () => {
       state: "open",
       perPage: 30,
     });
+    const maximumLengthOwner = "a".repeat(39);
+    expect(validateRepositoryQuery({ owner: maximumLengthOwner, repo: "repo" }).owner).toBe(maximumLengthOwner);
+    expect(() => validateRepositoryQuery({ owner: "a".repeat(40), repo: "repo" })).toThrow(GitHubApiError);
   });
 
   it("rejects invalid state, pagination, path-like owner, and non-SHA refs", () => {
