@@ -71,7 +71,7 @@ export function validateRepositoryQuery(input: {
 }): { owner: string; repo: string; state: "open" | "closed" | "all"; perPage: number } {
   const owner = input.owner?.trim() ?? "";
   const repo = input.repo?.trim() ?? "";
-  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37})$/.test(owner) ||
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(owner) ||
       !/^[A-Za-z0-9_.-]{1,100}$/.test(repo) || repo === "." || repo === "..") {
     throw new GitHubApiError("A valid GitHub owner and repository are required.", 400);
   }
