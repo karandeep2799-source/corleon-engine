@@ -1,1 +1,51 @@
-# Corleon AI Business OS\n\n## Preview scope\n\nThe first UI slice is available at `/business`. It includes responsive workspace navigation for Overview, AI Command, CRM, Finance, Automations, AI Agents, and Governance; theme switching; local lead entry; searchable lead preview; owner-approval queue interactions; and clear preview-only notices.\n\n## Safety boundary\n\nThis initial slice is a UI preview only. It uses illustrative sample data and browser-local component state. It does not authenticate users, persist records, execute AI tools, send messages, create real invoices, connect payment providers, or execute financial transactions. Approval buttons only dismiss preview queue items and do not authorize or execute external actions. Do not use this preview as a production system of record.\n\n## Production completion gates\n\n1. Implement and test authenticated sessions and server-side organization membership checks before exposing business data.\n2. Extend Prisma with organization-scoped CRM, ledger, invoice, approval, workflow, agent, and audit models. Store all monetary amounts as integer paise (`BigInt` or validated safe integer); never use floating point.\n3. Add migrations and transactional service-layer operations with idempotency keys. Preserve existing models and API contracts.\n4. Implement RBAC, CSRF protections where applicable, input validation, rate limiting, structured logs, and verified audit events.\n5. Add provider adapters for OpenAI, Gemini, and Claude with secrets only in server-side environment storage; begin in mock mode.\n6. Implement workflow scheduling, retry policies, dead-letter handling, and execution logs.\n7. Implement payment provider adapters in test/mock mode; require owner approval and explicit confirmation for every financial or irreversible action. Never store card data or payment credentials.\n8. Add automated unit, integration, authorization, and end-to-end tests; data export and verified account deletion.\n9. Verify preview build, routes, mobile layout, accessibility, database migrations, and health checks before production promotion.\n\n## Local development\n\nUse the repository root commands documented in the root README. The application is part of the existing `apps/web` Next.js workspace.\n
+# Corleon Business OS
+
+The Business workspace is available at /business inside the existing Next.js application.
+
+## Included in this operational release
+
+- PostgreSQL-backed leads and CRM pipeline stages.
+- INR income and expense ledger with integer paise storage (BigInt; no floating-point money).
+- GST-aware invoice drafts with integer basis-point tax calculations.
+- Persistent tasks, owner approval requests, workflow definitions and audit events.
+- Live dashboard aggregates derived from saved records; no seeded or illustrative financial totals.
+- AI provider health from the existing Corleon AI status endpoint and optional chat through the existing protected AI API.
+- Responsive workspace navigation and a private owner-key connection screen.
+
+## Required deployment configuration
+
+Set these variables in the Vercel project:
+
+- DATABASE_URL: PostgreSQL connection string.
+- CORLEON_BUSINESS_ACCESS_TOKEN: random secret with at least 32 characters. Treat it as a password; never commit it.
+- CORLEON_BUSINESS_ORGANIZATION_SLUG: optional; defaults to corleon-business.
+- CORLEON_BUSINESS_ORGANIZATION_NAME: optional; defaults to Corleon Business.
+- CORLEON_BUSINESS_ORGANIZATION_ID: optional existing organization ID. When set, that organization must already exist.
+
+Apply the Prisma migration before using the page:
+
+    pnpm prisma:generate
+    pnpm prisma:deploy
+    pnpm --filter @corleon/web typecheck
+    pnpm --filter @corleon/web test
+    pnpm --filter @corleon/web build
+
+Generate a high-entropy owner key locally (for example, with openssl rand -base64 48). Enter it into the /business connection screen. The key is held in page memory and sent only in the x-corleon-business-token HTTPS request header; it is not saved in local storage.
+
+## Data and security model
+
+This first operational slice is a private single-owner workspace protected by a server-verified shared owner key and scoped to exactly one configured organization. A missing or short access key disables the API. The database is not queried until access is verified. Mutations are organization-scoped, use validated inputs, are written with audit events in a database transaction, and money is stored as integer paise. The API applies same-origin checks, per-process IP rate limiting, constant-time token comparison and no-store responses.
+
+This is not yet a multi-user authentication or RBAC implementation. Do not distribute the owner key to employees or customers. Before multi-user access, add a real identity provider, server-side sessions, organization-membership checks and role-specific permissions.
+
+## Explicit safety boundaries
+
+- Creating an invoice draft or marking it issued/paid updates the internal record only. It does not send an invoice, collect money, initiate a refund or contact a customer.
+- Approval decisions are persisted and audited but do not execute the action being reviewed.
+- Workflow definitions can be saved and paused/activated as configuration, but no scheduler or external-action runner is enabled in this release.
+- AI responses are advisory and do not execute business operations.
+- No payment card data, provider credentials or bank credentials are stored by this module.
+
+## Operational notes
+
+The dashboard uses the current calendar month in Asia/Kolkata. Keep a valid PostgreSQL backup and apply schema migrations as a reviewed release step. Validate the migration against a non-production database in preview before production promotion.
