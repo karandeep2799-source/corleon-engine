@@ -43,6 +43,10 @@ function isOptionalInteger(value: unknown): boolean {
   return value === undefined || (typeof value === "number" && Number.isSafeInteger(value));
 }
 
+function isOptionalNonNegativeNumber(value: unknown): boolean {
+  return value === undefined || (typeof value === "number" && Number.isFinite(value) && value >= 0);
+}
+
 function isOptionalTimestamp(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && /^\d{1,20}$/.test(value));
 }
@@ -71,8 +75,7 @@ function parseLastTrade(value: unknown, ticker: string): MassiveLastTrade | null
     /^\d{1,20}$/.test(trade.t) &&
     isOptionalTimestamp(trade.y) &&
     isOptionalTimestamp(trade.f) &&
-    isOptionalInteger(trade.s) &&
-    (trade.s === undefined || (trade.s as number) >= 0) &&
+    isOptionalNonNegativeNumber(trade.s) &&
     (trade.ds === undefined || (typeof trade.ds === "string" && /^\d+(\.\d+)?$/.test(trade.ds))) &&
     (trade.c === undefined || (Array.isArray(trade.c) && trade.c.every(Number.isSafeInteger))) &&
     isOptionalInteger(trade.e) &&
