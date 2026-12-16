@@ -201,6 +201,12 @@ model Organization {
   auditLogs AuditLog[]
   ledgerEntries LedgerEntry[]
   reconciliations Reconciliation[]
+  businessLeads BusinessLead[]
+  businessTransactions BusinessTransaction[]
+  businessTasks BusinessTask[]
+  businessApprovals BusinessApproval[]
+  businessInvoices BusinessInvoice[]
+  businessWorkflows BusinessWorkflow[]
 }
 
 model User {
@@ -689,4 +695,144 @@ model AuditLog {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
+}
+
+
+enum BusinessLeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  WON
+  LOST
+}
+enum BusinessTransactionKind {
+  INCOME
+  EXPENSE
+}
+enum BusinessTaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+enum BusinessApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum BusinessInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+enum BusinessWorkflowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+model BusinessLead {
+  id                  String             @id @default(cuid())
+  organizationId      String
+  name                String
+  company             String?
+  email               String?
+  phone               String?
+  source              String?
+  notes               String?
+  status              BusinessLeadStatus @default(NEW)
+  estimatedValuePaise BigInt             @default(0)
+  currency            String             @default("INR")
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  organization        Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, status, updatedAt])
+  @@index([organizationId, email])
+}
+
+model BusinessTransaction {
+  id             String                  @id @default(cuid())
+  organizationId String
+  kind           BusinessTransactionKind
+  description    String
+  category       String
+  party          String?
+  reference      String?
+  amountPaise    BigInt
+  currency       String                  @default("INR")
+  happenedAt     DateTime                @default(now())
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, kind, happenedAt])
+  @@index([organizationId, happenedAt])
+}
+
+model BusinessTask {
+  id             String            @id @default(cuid())
+  organizationId String
+  title          String
+  description    String?
+  status         BusinessTaskStatus @default(TODO)
+  dueAt          DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, status, dueAt])
+}
+
+model BusinessApproval {
+  id             String                  @id @default(cuid())
+  organizationId String
+  title          String
+  detail         String?
+  risk           String?
+  status         BusinessApprovalStatus @default(PENDING)
+  requestedBy    String                  @default("OWNER")
+  reviewedBy     String?
+  decisionNotes  String?
+  reviewedAt     DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, status, createdAt])
+}
+
+model BusinessInvoice {
+  id             String                @id @default(cuid())
+  organizationId String
+  invoiceNumber  String
+  customerName   String
+  customerEmail  String?
+  description    String
+  subtotalPaise  BigInt
+  taxRateBps     Int                   @default(1800)
+  taxPaise       BigInt
+  totalPaise     BigInt
+  currency       String                @default("INR")
+  status         BusinessInvoiceStatus @default(DRAFT)
+  issuedAt       DateTime?
+  dueAt          DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, status, createdAt])
+}
+
+model BusinessWorkflow {
+  id             String                 @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  triggerType    String
+  actionType     String
+  status         BusinessWorkflowStatus @default(DRAFT)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, status, updatedAt])
 }
