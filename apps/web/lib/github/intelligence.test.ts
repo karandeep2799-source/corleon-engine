@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GitHubApiError } from "./commits";
+import { assertAllowedGitHubRepository } from "./repository-access";
 import {
   listCommitCheckRuns,
   listPullRequests,
@@ -8,6 +9,26 @@ import {
   validateCheckRunQuery,
   validateRepositoryQuery,
 } from "./intelligence";
+
+describe("GitHub repository access policy", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("allows only explicitly configured repositories, case-insensitively", () => {
+    vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "karandeep2799-source/corleon-engine,octocat/Hello-World");
+    expect(() => assertAllowedGitHubRepository("Octocat", "hello-world")).not.toThrow();
+    expect(() => assertAllowedGitHubRepository("octocat", "another-repo"))
+      .toThrow(expect.objectContaining({ status: 403 }));
+  });
+
+  it("fails closed when the allowlist is missing or malformed", () => {
+    vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "");
+    expect(() => assertAllowedGitHubRepository("octocat", "repo"))
+      .toThrow(expect.objectContaining({ status: 503 }));
+    vi.stubEnv("GITHUB_ALLOWED_REPOSITORIES", "octocat/*");
+    expect(() => assertAllowedGitHubRepository("octocat", "repo"))
+      .toThrow(expect.objectContaining({ status: 503 }));
+  });
+});
 
 describe("GitHub engineering intelligence validation", () => {
   it("validates repository filters and defaults to open pull requests", () => {
