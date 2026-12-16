@@ -57,7 +57,8 @@ describe("listRepositoryCommits", () => {
     const data = await listRepositoryCommits(validateCommitQuery({ owner: "octocat", repo: "repo" }));
     expect(data.commits[0]).toMatchObject({ sha: "abcdef1234567890", verified: true, verificationReason: "valid" });
     expect(data.nextPage).toBe(2);
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer test-secret");
+    const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(requestInit.headers).get("Authorization")).toBe("Bearer test-secret");
     expect(JSON.stringify(data)).not.toContain("test-secret");
   });
 
