@@ -8,7 +8,7 @@ export type ArtifactQuery = {
   page: number; perPage: number; commitOid?: string;
 };
 export type ArtifactWrite = {
-  body: string; type?: PullRequestArtifactType; commit_oid?: string;
+  body?: string; type?: PullRequestArtifactType; commit_oid?: string;
 };
 
 export class GitHubArtifactError extends Error {
@@ -73,9 +73,11 @@ export function validateArtifactQuery(input: {
 
 export function validateArtifactWrite(value: unknown, method: "PUT" | "PATCH"): ArtifactWrite {
   if (!record(value)) throw new GitHubArtifactError("A JSON request body is required.", 400);
-  if (typeof value.body !== "string" || (method === "PUT" && value.body.length === 0) ||
-      value.body.length > MAX_BODY_LENGTH) {
-    throw new GitHubArtifactError(`body must be a non-empty string up to ${MAX_BODY_LENGTH} characters.`, 400);
+  if (method === "PUT" && (typeof value.body !== "string" || value.body.length === 0)) {
+    throw new GitHubArtifactError("PUT requires a non-empty body.", 400);
+  }
+  if (value.body !== undefined && (typeof value.body !== "string" || value.body.length > MAX_BODY_LENGTH)) {
+    throw new GitHubArtifactError(`body must be a string up to ${MAX_BODY_LENGTH} characters.`, 400);
   }
   const type = value.type;
   if (type !== undefined && type !== "generic" && type !== "embedded_html") {
