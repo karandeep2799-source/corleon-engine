@@ -9,6 +9,7 @@ export default function Home(){
  const [view,setView]=useState<View>('home'),[provider,setProvider]=useState<Provider>('openai'),[providers,setProviders]=useState<ProviderStatus[]>([]),[token,setToken]=useState(''),[tokenInput,setTokenInput]=useState(''),[draft,setDraft]=useState(''),[messages,setMessages]=useState<Message[]>([]),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[mobile,setMobile]=useState(false),[protectedAccess,setProtectedAccess]=useState(false);
  const scroll=useRef<HTMLDivElement>(null);
  useEffect(()=>{
+  trackCorleonEvent('workspace_viewed',{view:'home'});
   const timeout=window.setTimeout(()=>{
    const saved=sessionStorage.getItem('corleon-ai-access');
    if(saved){setToken(saved);setTokenInput(saved)}
