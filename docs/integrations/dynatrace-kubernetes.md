@@ -54,7 +54,7 @@ kubectl -n dynatrace create secret generic dynakube \
   --from-literal="dataIngestToken=<DATA_INGEST_TOKEN>"
 ~~~
 
-Use a DynaKube custom resource that matches the installation method and supported API version. The image-volume example uses dynatrace.com/v1beta6 and the feature.dynatrace.com/mount-code-modules-via-image-volume annotation. Set spec.apiUrl to the Dynatrace environment URL including /api, and configure oneAgent.cloudNativeFullStack plus ActiveGate capabilities routing and kubernetes-monitoring.
+Choose the committed template under infra/kubernetes/dynatrace: dynakube-image-volumes.yaml for Kubernetes 1.35+ with Operator 1.11+, or dynakube-csi.yaml for a supported CSI installation. Use a DynaKube custom resource that matches the installation method and supported API version. The image-volume example uses dynatrace.com/v1beta6 and the feature.dynatrace.com/mount-code-modules-via-image-volume annotation. Set spec.apiUrl to the Dynatrace environment URL including /api, and configure oneAgent.cloudNativeFullStack plus ActiveGate capabilities routing and kubernetes-monitoring.
 
 Before applying:
 1. Confirm cluster version, distribution, operator compatibility and RBAC.
