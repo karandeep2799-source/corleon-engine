@@ -3,7 +3,6 @@
 import { track } from '@vercel/analytics';
 import {
   sanitizeAnalyticsProperties,
-  type CorleonEventName,
   type CorleonEventProperties,
 } from './events';
 
@@ -14,7 +13,7 @@ export function trackCorleonEvent<TEvent extends ClientEventName>(
   properties: CorleonEventProperties[TEvent],
 ): void {
   try {
-    track(eventName satisfies CorleonEventName, sanitizeAnalyticsProperties(eventName, properties));
+    track(eventName, sanitizeAnalyticsProperties(eventName, properties));
   } catch {
     // Product analytics must never interrupt the user's workflow.
   }
