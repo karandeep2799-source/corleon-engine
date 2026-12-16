@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GitHubApiError } from "../../../../../lib/github/commits";
+import { assertAllowedGitHubRepository } from "../../../../../lib/github/repository-access";
 import {
   listPullRequests,
   validateRepositoryQuery,
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
       state: params.get("state"),
       perPage: params.get("per_page"),
     });
+    assertAllowedGitHubRepository(query.owner, query.repo);
     const data = await listPullRequests(query);
     return NextResponse.json({ provider: "github", dataType: "pull_requests", data }, { headers });
   } catch (error) {
