@@ -31,7 +31,7 @@ export function parsePricePaise(value: unknown): bigint {
   const raw = typeof value === "string" || typeof value === "number" ? String(value) : "";
   if (!/^\d{1,12}$/.test(raw)) throw new CloudCommerceValidationError("Price must be a whole number of paise.");
   const amount = BigInt(raw);
-  if (amount <= 0n || amount > 999999999999n) throw new CloudCommerceValidationError("Price must be between 1 and 999999999999 paise.");
+  if (amount <= BigInt("0") || amount > BigInt("999999999999")) throw new CloudCommerceValidationError("Price must be between 1 and 999999999999 paise.");
   return amount;
 }
 
