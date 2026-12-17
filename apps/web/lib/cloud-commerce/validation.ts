@@ -16,7 +16,8 @@ export function validateWorkspaceSlug(value: string | null): string {
 export function requiredText(value: unknown, label: string, maxLength = 120): string {
   if (typeof value !== "string") throw new CloudCommerceValidationError(label + " is required.");
   const normalized = value.trim();
-  if (!normalized || normalized.length > maxLength || /[\u0000-\u001f]/.test(normalized)) {
+  if (!normalized) throw new CloudCommerceValidationError(label + " is required.");
+  if (normalized.length > maxLength || /[\u0000-\u001f]/.test(normalized)) {
     throw new CloudCommerceValidationError(label + " must contain 1–" + maxLength + " valid characters.");
   }
   return normalized;
