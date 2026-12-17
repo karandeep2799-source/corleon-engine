@@ -17,6 +17,9 @@ export async function POST(request: NextRequest) {
   }
 
   const expectedToken = process.env.CORLEON_AI_API_TOKEN;
+  if (!expectedToken && process.env.NODE_ENV !== "development") {
+    return NextResponse.json({ error: "Provider route authentication is not configured" }, { status: 503 });
+  }
   if (expectedToken && request.headers.get("authorization") !== `Bearer ${expectedToken}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
