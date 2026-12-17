@@ -23,7 +23,7 @@ describe("cloud commerce validation", () => {
   });
 
   it("keeps money in integer paise", () => {
-    expect(parsePricePaise("129900")).toBe(129900n);
+    expect(parsePricePaise("129900")).toBe(BigInt("129900"));
     expect(() => parsePricePaise("1299.00")).toThrow(/whole number of paise/);
     expect(() => parsePricePaise("0")).toThrow(/between/);
   });
