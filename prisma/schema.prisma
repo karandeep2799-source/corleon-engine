@@ -690,3 +690,95 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
 }
+
+model CloudWorkspace {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  currency    String              @default("INR")
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  projects    CloudProject[]
+  products    CloudProduct[]
+  agents      CloudAgent[]
+  deployments CloudDeployment[]
+  auditLogs   CloudAuditLog[]
+}
+
+model CloudProject {
+  id          String             @id @default(cuid())
+  workspaceId String
+  name        String
+  slug        String
+  type        String             @default("website")
+  status      String             @default("DRAFT")
+  description String?
+  domain      String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  workspace   CloudWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deployments CloudDeployment[]
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, status])
+}
+
+model CloudProduct {
+  id          String         @id @default(cuid())
+  workspaceId String
+  name        String
+  slug        String
+  description String?
+  pricePaise  BigInt
+  currency    String         @default("INR")
+  inventory   Int            @default(0)
+  status      String         @default("DRAFT")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workspace   CloudWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, status])
+}
+
+model CloudAgent {
+  id          String         @id @default(cuid())
+  workspaceId String
+  name        String
+  purpose     String
+  provider    String         @default("openai")
+  status      String         @default("DRAFT")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workspace   CloudWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, status])
+}
+
+model CloudDeployment {
+  id          String         @id @default(cuid())
+  workspaceId String
+  projectId   String?
+  provider    String         @default("vercel")
+  environment String         @default("preview")
+  status      String         @default("QUEUED")
+  url         String?
+  externalId  String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workspace   CloudWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     CloudProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  @@index([workspaceId, createdAt])
+  @@index([projectId, status])
+}
+
+model CloudAuditLog {
+  id           String         @id @default(cuid())
+  workspaceId  String
+  action       String
+  resourceType String
+  resourceId   String
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+  workspace    CloudWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, createdAt])
+  @@index([resourceType, resourceId])
+}
+
