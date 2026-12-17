@@ -20,6 +20,7 @@ describe("cloud commerce validation", () => {
     expect(slugify("Corleon Cloud & Commerce")).toBe("corleon-cloud-commerce");
     expect(() => requiredText(" ", "Name")).toThrow(/Name is required/);
     expect(() => requiredText("x".repeat(121), "Name")).toThrow(/valid characters/);
+    expect(() => requiredText("invalid\nname", "Name")).toThrow(/valid characters/);
   });
 
   it("keeps money in integer paise", () => {
