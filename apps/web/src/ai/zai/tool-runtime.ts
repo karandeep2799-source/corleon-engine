@@ -18,10 +18,7 @@ export interface ZaiAgentOptions {
   signal?: AbortSignal;
 }
 
-/**
- * Executes only registered server-side handlers. Model output is treated as
- * untrusted input; schemas/scopes/approval are rechecked before every dispatch.
- */
+/** Executes only registered server-side handlers with per-call authorization. */
 export async function runZaiToolLoop(options: ZaiAgentOptions): Promise<{
   messages: ZaiMessage[];
   rounds: number;
@@ -43,7 +40,7 @@ export async function runZaiToolLoop(options: ZaiAgentOptions): Promise<{
     }, options.signal);
 
     const payload = await response.json() as {
-      choices?: Array<{ message?: ZaiMessage; finish_reason?: string }>;
+      choices?: Array<{ message?: ZaiMessage }>;
     };
     const assistantMessage = payload.choices?.[0]?.message;
     if (!assistantMessage) throw new Error("Z.ai returned no assistant message");
@@ -51,25 +48,18 @@ export async function runZaiToolLoop(options: ZaiAgentOptions): Promise<{
 
     const calls = assistantMessage.tool_calls ?? [];
     if (calls.length === 0) return { messages, rounds: round };
-
-    if (round === maxRounds) {
-      throw new Error("GLM tool-call round limit exceeded");
-    }
+    if (round === maxRounds) throw new Error("GLM tool-call round limit exceeded");
 
     for (const call of calls) {
       const handler = handlerMap.get(call.function.name);
-      const authorization = authorizeToolExecution(
-        call.function.name,
-        registry,
-        options.authorization,
-      );
-      if (!handler || !authorization.allowed) {
+      const decision = authorizeToolExecution(call.function.name, registry, options.authorization);
+      if (!handler || !decision.allowed) {
         messages.push({
           role: "tool",
           tool_call_id: call.id,
           content: JSON.stringify({
-            error: authorization.reason ?? "Tool handler is not registered",
-            requiresApproval: authorization.requiresApproval,
+            error: decision.reason ?? "Tool handler is not registered",
+            requiresApproval: decision.requiresApproval,
           }),
         });
         continue;
@@ -78,20 +68,16 @@ export async function runZaiToolLoop(options: ZaiAgentOptions): Promise<{
       let result: unknown;
       try {
         const parsed: unknown = JSON.parse(call.function.arguments);
-        const validated = handler.validate(parsed);
-        result = await handler.execute(validated, { signal: options.signal });
+        result = await handler.execute(handler.validate(parsed), { signal: options.signal });
       } catch (error) {
-        result = {
-          error: error instanceof Error ? error.message : "Tool execution failed",
-        };
+        result = { error: error instanceof Error ? error.message : "Tool execution failed" };
       }
       messages.push({
         role: "tool",
         tool_call_id: call.id,
-        content: JSON.stringify(result),
+        content: JSON.stringify(result) ?? "null",
       });
     }
   }
-
   throw new Error("GLM tool-call loop terminated unexpectedly");
 }
