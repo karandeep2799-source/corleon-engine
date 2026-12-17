@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
 type Tab = 'overview' | 'sites' | 'store' | 'agents' | 'deployments';
@@ -30,10 +31,10 @@ export default function CloudCommercePage() {
   const [agentPurpose,setAgentPurpose]=useState('');
   const [provider,setProvider]=useState('openai');
 
-  useEffect(()=>{const saved=sessionStorage.getItem('corleon-cloud-token');if(saved){setToken(saved);setTokenInput(saved)}},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{const saved=sessionStorage.getItem('corleon-cloud-token');if(saved){setToken(saved);setTokenInput(saved)}},0);return()=>window.clearTimeout(timer)},[]);
   const headers=useMemo(()=>({'x-corleon-cloud-token':token,'x-corleon-workspace':'owner-workspace'}),[token]);
   const load=useCallback(async()=>{if(!token)return;setLoading(true);setError('');try{const response=await fetch('/api/cloud-commerce',{headers,cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error||'Unable to load Cloud & Commerce.');setData(body)}catch(cause){setError(cause instanceof Error?cause.message:'Unexpected error.')}finally{setLoading(false)}},[headers,token]);
-  useEffect(()=>{if(token)void load()},[token,load]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{if(token)void load()},0);return()=>window.clearTimeout(timer)},[token,load]);
 
   function connect(event:FormEvent){event.preventDefault();const value=tokenInput.trim();if(!value){setError('Enter the workspace access token.');return}sessionStorage.setItem('corleon-cloud-token',value);setToken(value);setError('')}
   async function create(event:FormEvent,kind:'project'|'product'|'agent'){
@@ -45,7 +46,7 @@ export default function CloudCommercePage() {
 
   return <main className="cc-shell">
     <aside className="cc-sidebar">
-      <a className="cc-brand" href="/"><span className="cc-mark">C</span><span><b>corleon<span>.</span></b><small>CLOUD & COMMERCE</small></span></a>
+      <Link className="cc-brand" href="/"><span className="cc-mark">C</span><span><b>corleon<span>.</span></b><small>CLOUD & COMMERCE</small></span></Link>
       <div className="cc-nav-label">WORKSPACE</div>
       <nav>{nav.map(item=><button key={item.id} className={tab===item.id?'active':''} onClick={()=>setTab(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>
       <div className="cc-sidebar-bottom"><span className="cc-dot"/>Private workspace <button onClick={disconnect}>Disconnect</button></div>
@@ -54,7 +55,7 @@ export default function CloudCommercePage() {
       <header className="cc-topbar"><div><span>Corleon Engine</span><b>/ Cloud & Commerce</b></div><div className="cc-status"><i/>CONTROLLED ENVIRONMENT</div></header>
       <div className="cc-content">
         <div className="cc-heading"><div><p className="cc-eyebrow">ONE WORKSPACE. YOUR DIGITAL BUSINESS.</p><h1>Cloud & Commerce<span>.</span></h1><p>Build your digital presence, manage products, and orchestrate AI-assisted operations.</p></div><button className="cc-ghost" onClick={()=>void load()} disabled={!token||loading}>↻ Refresh</button></div>
-        {!token?<section className="cc-connect"><div className="cc-connect-icon">⌑</div><p className="cc-eyebrow">PRIVATE WORKSPACE ACCESS</p><h2>Connect your workspace</h2><p>Enter the private token configured as <code>CORLEON_CLOUD_ACCESS_TOKEN</code> in the deployment environment. The token stays in this browser tab's session storage.</p><form onSubmit={connect}><input type="password" autoComplete="off" value={tokenInput} onChange={e=>setTokenInput(e.target.value)} placeholder="Workspace access token" aria-label="Workspace access token"/><button className="cc-primary">Connect workspace ↗</button></form></section>:<>
+        {!token?<section className="cc-connect"><div className="cc-connect-icon">⌑</div><p className="cc-eyebrow">PRIVATE WORKSPACE ACCESS</p><h2>Connect your workspace</h2><p>Enter the private token configured as <code>CORLEON_CLOUD_ACCESS_TOKEN</code> in the deployment environment. The token stays in session storage for this browser tab.</p><form onSubmit={connect}><input type="password" autoComplete="off" value={tokenInput} onChange={e=>setTokenInput(e.target.value)} placeholder="Workspace access token" aria-label="Workspace access token"/><button className="cc-primary">Connect workspace ↗</button></form></section>:<>
           <div className="cc-tabs">{nav.map(item=><button key={item.id} className={tab===item.id?'selected':''} onClick={()=>setTab(item.id)}>{item.label}</button>)}</div>
           {loading&&!data?<p className="cc-loading">Connecting to your workspace…</p>:null}
           {data&&tab==='overview'&&<><div className="cc-metrics">{[['Websites & apps',data.metrics.projects,'▣'],['Products',data.metrics.products,'◇'],['AI agents',data.metrics.agents,'✳'],['Deployment records',data.metrics.deployments,'↗']].map(([label,value,icon])=><article key={String(label)}><span>{icon}</span><small>{label}</small><b>{value}</b></article>)}</div><div className="cc-grid"><section className="cc-panel"><div className="cc-panel-head"><div><p className="cc-eyebrow">YOUR DIGITAL FOOTPRINT</p><h2>Recent projects</h2></div><button onClick={()=>setTab('sites')}>View all →</button></div>{data.projects.length?data.projects.slice(0,5).map(item=><ResourceRow key={item.id} icon="▣" title={item.name} meta={item.type||'website'} status={item.status}/>):<EmptyLine text="No websites or applications yet."/>}</section><section className="cc-panel"><div className="cc-panel-head"><div><p className="cc-eyebrow">BUSINESS OPERATIONS</p><h2>Commerce catalogue</h2></div><button onClick={()=>setTab('store')}>Manage →</button></div>{data.products.length?data.products.slice(0,5).map(item=><ResourceRow key={item.id} icon="◇" title={item.name} meta={'₹'+(Number(item.pricePaise||0)/100).toLocaleString('en-IN')} status={item.status}/>):<EmptyLine text="Your product catalogue is ready to start."/>}</section></div><section className="cc-panel cc-audit"><div className="cc-panel-head"><div><p className="cc-eyebrow">GOVERNANCE</p><h2>Recent activity</h2></div><span className="cc-pill">AUDIT LOG</span></div>{data.auditLogs.length?data.auditLogs.map(log=><ResourceRow key={log.id} icon="✓" title={log.action+' '+log.resourceType} meta={new Date(log.createdAt).toLocaleString()} status="RECORDED"/>):<EmptyLine text="Workspace activity will appear here as resources are created."/>}</section><div className="cc-safety"><b>Execution safeguards</b><span>Payments: disabled</span><span>Live deployments: disabled</span><span>Domain purchases: disabled</span></div></>}
