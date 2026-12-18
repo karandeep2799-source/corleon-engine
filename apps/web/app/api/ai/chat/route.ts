@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
       persistedConversationId = conversation.id;
       const previous = await prisma.aiMessage.findMany({
         where: { conversationId: conversation.id },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: MAX_MESSAGES - 1,
         select: { role: true, content: true },
       });
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
       ]);
 
       providerMessages = [
-        ...previous.map((message) => ({
+        ...previous.reverse().map((message) => ({
           role: message.role as IntelligenceMessage["role"],
           content: message.content,
         })),
