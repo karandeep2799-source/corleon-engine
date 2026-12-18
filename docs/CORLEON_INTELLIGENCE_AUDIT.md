@@ -1,0 +1,42 @@
+# Corleon Intelligence implementation audit
+
+Date: 2026-12-18
+Branch: `feat/corleon-intelligence-platform`
+Audited head: `642dc113f4e2c340513ec1ec5e177ceb0b00f4b4`
+Base: `main` at `a5c81fb65e5669e272135d2b239be6a3cc8b54d4`
+
+## Repository baseline
+
+- Existing monorepo: Next.js 16 / React 19 / TypeScript, pnpm 12 workspaces, Turborepo, Prisma and PostgreSQL.
+- Existing web application: `apps/web`; shared UI package: `packages/ui`.
+- Existing AI modules: `src/ai/client.js`, `src/ai/agents.js`, `apps/web/app/api/ai/chat/route.ts`, and `apps/web/app/api/ai/status/route.ts`.
+- Existing MCP policy module: `src/mcp/policy.js`.
+- Existing CI validates lint, typecheck, tests and build, but its push trigger does not include this feature branch. Pull requests targeting main are covered.
+- Prisma currently contains business/affiliate/payment data models. No durable intelligence conversation, workspace, message, or usage models were present in the inspected schema.
+- Current Command Center UI is a single client component at `apps/web/app/page.tsx`. Agents, Knowledge, Tasks and Activity are explicitly setup/empty states, not live runtimes.
+
+## Findings and risks
+
+1. The chat route implements three provider integrations inline. This duplicates provider concerns and makes adding providers, testing, and consistent error handling harder.
+2. Chat access is controlled by one shared `CORLEON_AI_ACCESS_TOKEN`; it is not user identity or workspace authorization. It must not be represented as multi-tenant authentication.
+3. The rate limiter is process-local memory. It resets on cold starts and is not shared across Vercel instances.
+4. Conversation history is held in React state only; no durable persistence, ownership model, or deletion/export lifecycle exists.
+5. The current API returns one completed JSON response, not a cancellable token stream.
+6. The root UI labels platform health as operational while specialist features are setup placeholders. Readiness labels should remain capability-specific.
+7. The feature branch's latest commit has successful Vercel deployment status checks. This does not establish that lint, typecheck, tests, or build have passed for the branch.
+8. The root-level file named `corleon ai` contains only the text `corleon ai` and has no apparent application purpose; it is removed in this implementation cleanup.
+
+## Phase 1 implementation boundary
+
+This increment introduces a typed provider boundary and regression tests while preserving the existing API contract and browser UI. It does not claim to deliver authentication, durable history, multi-instance rate limiting, or streaming.
+
+Those capabilities require a deliberate identity/session decision and reviewed Prisma migrations. The current shared-token mechanism is retained only as a private single-workspace gate until real authentication and workspace membership are implemented. No production deployment, migration, merge, payment action, or live financial execution is authorized by this change.
+
+## Required next steps
+
+1. Select and implement a real authentication/session mechanism and workspace membership enforcement.
+2. Add tenant-scoped conversation/message/usage models and repositories with migration tests.
+3. Replace process-local throttling with a shared store and add abuse controls.
+4. Add streaming, cancellation, retry, and persistence with end-to-end tests.
+5. Add file ingestion, retrieval, source citations, tool permissions, approvals, and agent sessions in separate reviewed increments.
+6. Make CI validate feature branches and require the full validation suite before merge.
