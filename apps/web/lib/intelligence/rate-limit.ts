@@ -56,7 +56,10 @@ export async function checkAiRateLimit(identity: string): Promise<RateLimitResul
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
 
-  if (!url && !token) return localRateLimit(identity);
+  if (!url && !token) {
+    if (process.env.NODE_ENV === "production") throw new RateLimitUnavailableError();
+    return localRateLimit(identity);
+  }
   if (!url || !token) throw new RateLimitUnavailableError();
 
   const key = `corleon:ai:rate-limit:${createHash("sha256").update(identity).digest("hex")}`;
