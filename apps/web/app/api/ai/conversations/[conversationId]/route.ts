@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ conversationId: string }> };
 
 export async function GET(_request: Request, context: RouteContext) {
-  const session = await auth();
+  const session = process.env.AUTH_SECRET ? await auth() : null;
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: "Sign in to view this conversation." }, { status: 401 });
 
@@ -37,7 +37,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const session = await auth();
+  const session = process.env.AUTH_SECRET ? await auth() : null;
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: "Sign in to delete this conversation." }, { status: 401 });
 
