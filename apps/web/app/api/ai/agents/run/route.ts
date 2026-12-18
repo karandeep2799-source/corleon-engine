@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
       data: {
         conversationId,
         role: "user",
-        content: `[${agent.name}]\\n\\n${input.prompt.trim()}`,
+        content: `[${agent.name}]\n\n${input.prompt.trim()}`,
       },
     });
 
