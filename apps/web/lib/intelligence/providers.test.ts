@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createProviderReply, ProviderRequestError } from "./providers";
+
+const envKeys = [
+  "OPENAI_API_KEY", "OPENAI_MODEL",
+  "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
+  "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_MODEL",
+] as const;
+const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  for (const key of envKeys) {
+    const value = originalEnv[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+describe("createProviderReply", () => {
+  it("fails closed when the selected provider has no key", async () => {
+    delete process.env.OPENAI_API_KEY;
+    await expect(createProviderReply("openai", [{ role: "user", content: "Hello" }]))
+      .rejects.toMatchObject({ status: 503 });
+  });
+
+  it("normalizes an OpenAI response without returning credentials", async () => {
+    process.env.OPENAI_API_KEY = "secret-test-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      model: "test-model",
+      choices: [{ message: { content: "Hello from Corleon" } }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await createProviderReply("openai", [{ role: "user", content: "Hello" }]);
+    expect(result).toEqual({ message: "Hello from Corleon", model: "test-model" });
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer secret-test-key");
+    expect(JSON.stringify(result)).not.toContain("secret-test-key");
+  });
+
+  it("maps provider rate limits to a retryable service error", async () => {
+    process.env.OPENAI_API_KEY = "secret-test-key";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("busy", { status: 429 })));
+    await expect(createProviderReply("openai", [{ role: "user", content: "Hello" }]))
+      .rejects.toMatchObject({ status: 503 });
+  });
+
+  it("rejects malformed provider payloads", async () => {
+    process.env.OPENAI_API_KEY = "secret-test-key";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [] }), { status: 200 })));
+    await expect(createProviderReply("openai", [{ role: "user", content: "Hello" }]))
+      .rejects.toBeInstanceOf(ProviderRequestError);
+  });
+
+  it("maps assistant messages to the provider's model role", async () => {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "google-test-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "A reply" }] } }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createProviderReply("google", [
+      { role: "user", content: "Question" },
+      { role: "assistant", content: "Previous answer" },
+    ]);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.contents[1].role).toBe("model");
+  });
+});
