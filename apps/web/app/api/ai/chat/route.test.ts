@@ -3,6 +3,9 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { auth } from "../../../../auth";
 
+type TestSession = { user: { id: string; name: string | null; email: string | null; image: string | null }; expires: string };
+const mockAuth = vi.mocked(auth as unknown as () => Promise<TestSession | null>);
+
 vi.mock("../../../../auth", () => ({ auth: vi.fn().mockResolvedValue(null) }));
 
 const originalToken = process.env.CORLEON_AI_ACCESS_TOKEN;
@@ -10,7 +13,7 @@ const originalOpenAIKey = process.env.OPENAI_API_KEY;
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.mocked(auth).mockResolvedValue(null);
+  mockAuth.mockResolvedValue(null);
   if (originalToken === undefined) delete process.env.CORLEON_AI_ACCESS_TOKEN;
   else process.env.CORLEON_AI_ACCESS_TOKEN = originalToken;
   if (originalOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
