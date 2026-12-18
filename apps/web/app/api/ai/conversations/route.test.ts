@@ -25,6 +25,7 @@ describe("GET /api/ai/conversations", () => {
   });
 
   it("scopes conversation history to the authenticated user", async () => {
+    vi.stubEnv("AUTH_SECRET", "test-auth-secret");
     mockAuth.mockResolvedValue({
       user: { id: "user-123", name: null, email: null, image: null },
       expires: new Date(Date.now() + 60_000).toISOString(),
