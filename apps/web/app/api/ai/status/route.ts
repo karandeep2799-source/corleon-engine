@@ -8,19 +8,19 @@ export async function GET() {
       id: "primary",
       name: "Primary model",
       configured: Boolean(process.env.OPENAI_API_KEY),
-      model: process.env.CORLEON_PRIMARY_LABEL || "General purpose",
+      model: "General purpose",
     },
     {
       id: "reasoning",
       name: "Advanced reasoning",
       configured: Boolean(process.env.ANTHROPIC_API_KEY),
-      model: process.env.CORLEON_REASONING_LABEL || "Deep reasoning",
+      model: "Deep reasoning",
     },
     {
       id: "fast",
       name: "Fast model",
       configured: Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY),
-      model: process.env.CORLEON_FAST_LABEL || "Low latency",
+      model: "Low latency",
     },
   ];
 
