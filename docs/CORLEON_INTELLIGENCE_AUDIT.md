@@ -12,7 +12,7 @@ Base: `main` at `a5c81fb65e5669e272135d2b239be6a3cc8b54d4`
 - Existing AI modules: `src/ai/client.js`, `src/ai/agents.js`, `apps/web/app/api/ai/chat/route.ts`, and `apps/web/app/api/ai/status/route.ts`.
 - Existing MCP policy module: `src/mcp/policy.js`.
 - Existing CI validates lint, typecheck, tests and build, but its push trigger does not include this feature branch. Pull requests targeting main are covered.
-- Prisma currently contains business/affiliate/payment data models. No durable intelligence conversation, workspace, message, or usage models were present in the inspected schema.
+- Prisma contains business/affiliate/payment models, `User`, `Organization`, `OrganizationUser`, and a separate `CloudWorkspace` domain. The inspected schema does not connect the AI gateway to a verified authenticated session or provide conversation/message/usage records.
 - Current Command Center UI is a single client component at `apps/web/app/page.tsx`. Agents, Knowledge, Tasks and Activity are explicitly setup/empty states, not live runtimes.
 
 ## Findings and risks
@@ -28,9 +28,9 @@ Base: `main` at `a5c81fb65e5669e272135d2b239be6a3cc8b54d4`
 
 ## Phase 1 implementation boundary
 
-This increment introduces a typed provider boundary and regression tests while preserving the existing API contract and browser UI. It does not claim to deliver authentication, durable history, multi-instance rate limiting, or streaming.
+This increment introduces a typed provider boundary, OpenAI Responses API support, current configurable model defaults, bounded request parsing, provider normalization, route/provider regression tests, and explicit operating documentation. It preserves the existing JSON API contract and browser UI. It does not claim to deliver authentication, durable history, shared rate limiting, or streaming.
 
-Those capabilities require a deliberate identity/session decision and reviewed Prisma migrations. The current shared-token mechanism is retained only as a private single-workspace gate until real authentication and workspace membership are implemented. No production deployment, migration, merge, payment action, or live financial execution is authorized by this change.
+Those capabilities require a deliberate identity/session implementation, a verified relation from authenticated users to an organization/workspace, and reviewed Prisma migrations. Existing `Organization`/`OrganizationUser` and `CloudWorkspace` models must not be treated as connected until that mapping is implemented and tested. The current shared-token mechanism is retained only as a private single-workspace gate. No production deployment, migration, merge, payment action, or live financial execution is authorized by this change.
 
 ## Required next steps
 
