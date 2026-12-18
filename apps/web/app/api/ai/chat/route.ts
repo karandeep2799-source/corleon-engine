@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "../../../../lib/prisma";
+import { checkAiRateLimit, RateLimitUnavailableError } from "../../../../lib/intelligence/rate-limit";
 import {
   createProviderReply,
   ProviderRequestError,
@@ -11,7 +12,6 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const buckets = new Map<string, { count: number; resetAt: number }>();
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 8_000;
 const MAX_BODY_BYTES = 200_000;
@@ -24,27 +24,6 @@ function legacyAuthorized(request: NextRequest): boolean {
   const expectedBytes = Buffer.from(expected);
   const providedBytes = Buffer.from(provided);
   return expectedBytes.length === providedBytes.length && timingSafeEqual(expectedBytes, providedBytes);
-}
-
-function rateAllowed(request: NextRequest, identity: string): boolean {
-  const key = identity || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const now = Date.now();
-  const entry = buckets.get(key);
-
-  if (!entry || entry.resetAt <= now) {
-    if (buckets.size >= 10_000) {
-      for (const [candidate, bucket] of buckets) {
-        if (bucket.resetAt <= now) buckets.delete(candidate);
-      }
-      if (buckets.size >= 10_000) return false;
-    }
-    buckets.set(key, { count: 1, resetAt: now + 60_000 });
-    return true;
-  }
-
-  if (entry.count >= 12) return false;
-  entry.count += 1;
-  return true;
 }
 
 function validMessages(value: unknown): value is IntelligenceMessage[] {
@@ -69,11 +48,31 @@ export async function POST(request: NextRequest) {
   if (!userId && !hasLegacyAccess) {
     return NextResponse.json({ error: "Sign in to access Corleon AI." }, { status: 401 });
   }
-  if (!rateAllowed(request, userId || "")) {
-    return NextResponse.json(
-      { error: "Rate limit reached. Wait a minute and try again." },
-      { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } },
-    );
+  const rateIdentity = userId
+    ? `user:${userId}`
+    : `ip:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"}`;
+  try {
+    const rate = await checkAiRateLimit(rateIdentity);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit reached. Wait a minute and try again." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(rate.retryAfterSeconds),
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+  } catch (error) {
+    if (error instanceof RateLimitUnavailableError) {
+      return NextResponse.json(
+        { error: "AI request protection is temporarily unavailable. Try again shortly." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    throw error;
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
