@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import KnowledgeHub from './knowledge-hub';
@@ -11,6 +11,9 @@ export default function Home(){
  const router=useRouter();
  const [view,setView]=useState<View>('home'),[provider,setProvider]=useState<Provider>('primary'),[providers,setProviders]=useState<ProviderStatus[]>([]),[token,setToken]=useState(''),[tokenInput,setTokenInput]=useState(''),[draft,setDraft]=useState(''),[messages,setMessages]=useState<Message[]>([]),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[mobile,setMobile]=useState(false),[protectedAccess,setProtectedAccess]=useState(false),[authenticated,setAuthenticated]=useState(false),[conversationId,setConversationId]=useState<string|null>(null),[conversations,setConversations]=useState<Conversation[]>([]);
  const scroll=useRef<HTMLDivElement>(null);
+ useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'})},[messages,busy]);
+ const loadConversations=useCallback(async()=>{const response=await fetch('/api/ai/conversations',{cache:'no-store'});if(!response.ok)return;const data=await response.json().catch(()=>({}));if(Array.isArray(data.conversations))setConversations(data.conversations)},[]);
+ const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch('/api/ai/status',{cache:'no-store'});const d=await r.json();let signedIn=false;if(d.authenticationConfigured){const sessionResponse=await fetch('/api/auth/session',{cache:'no-store'});const session=await sessionResponse.json().catch(()=>null);signedIn=Boolean(session?.user?.id)}setAuthenticated(signedIn);if(r.ok&&Array.isArray(d.providers))setProviders(d.providers);setProtectedAccess(signedIn||Boolean(d.accessControlEnabled));if(signedIn)await loadConversations();else setConversations([])}catch{setError('Could not reach Corleon services. Check your connection.')}finally{setLoading(false)}},[loadConversations]);
  useEffect(()=>{
   const timeout=window.setTimeout(()=>{
    const saved=sessionStorage.getItem('corleon-ai-access');
@@ -18,10 +21,7 @@ export default function Home(){
    void refresh();
   },0);
   return ()=>window.clearTimeout(timeout);
- },[]);
- useEffect(()=>{scroll.current?.scrollTo({top:scroll.current.scrollHeight,behavior:'smooth'})},[messages,busy]);
- async function refresh(){setLoading(true);try{const r=await fetch('/api/ai/status',{cache:'no-store'});const d=await r.json();let signedIn=false;if(d.authenticationConfigured){const sessionResponse=await fetch('/api/auth/session',{cache:'no-store'});const session=await sessionResponse.json().catch(()=>null);signedIn=Boolean(session?.user?.id)}setAuthenticated(signedIn);if(r.ok&&Array.isArray(d.providers))setProviders(d.providers);setProtectedAccess(signedIn||Boolean(d.accessControlEnabled));if(signedIn)await loadConversations();else setConversations([])}catch{setError('Could not reach Corleon services. Check your connection.')}finally{setLoading(false)}}
- async function loadConversations(){const response=await fetch('/api/ai/conversations',{cache:'no-store'});if(!response.ok)return;const data=await response.json().catch(()=>({}));if(Array.isArray(data.conversations))setConversations(data.conversations)}
+ },[refresh]);
  async function openConversation(id:string){setError('');try{const response=await fetch('/api/ai/conversations/'+encodeURIComponent(id),{cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Conversation could not be opened.');const conversation=data.conversation;setConversationId(conversation.id);setMessages((conversation.messages||[]).map((message: {id:string;role:'user'|'assistant';content:string})=>({id:message.id,role:message.role,content:message.content})));choose('chat')}catch(cause){setError(cause instanceof Error?cause.message:'Conversation could not be opened.')}}
  function newConversation(){setConversationId(null);setMessages([]);setDraft('');setError('');choose('chat')}
  function choose(v:View){setView(v);setMobile(false);setError('')}
