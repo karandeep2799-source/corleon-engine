@@ -70,8 +70,8 @@ export async function createProviderReply(
   messages: IntelligenceMessage[],
 ): Promise<ProviderReply> {
   if (provider === "openai") {
-    const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
-    const payload = await requestJson("https://api.openai.com/v1/chat/completions", {
+    const model = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+    const payload = await requestJson("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         authorization: `Bearer ${requiredEnv("OPENAI_API_KEY")}`,
@@ -79,20 +79,29 @@ export async function createProviderReply(
       },
       body: JSON.stringify({
         model,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-        max_tokens: 1200,
-        temperature: 0.4,
+        instructions: SYSTEM_PROMPT,
+        input: messages,
+        max_output_tokens: 1200,
+        store: false,
       }),
     });
-    const choices = payload.choices as Array<{ message?: { content?: unknown } }> | undefined;
+    const output = payload.output as Array<{
+      content?: Array<{ type?: string; text?: string }>;
+    }> | undefined;
+    const outputText = typeof payload.output_text === "string"
+      ? payload.output_text
+      : output?.flatMap((item) => item.content || [])
+          .filter((part) => part.type === "output_text" || typeof part.text === "string")
+          .map((part) => part.text || "")
+          .join("\\n");
     return {
-      message: textContent(choices?.[0]?.message?.content),
+      message: textContent(outputText),
       model: typeof payload.model === "string" ? payload.model : model,
     };
   }
 
   if (provider === "anthropic") {
-    const model = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
+    const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
     const payload = await requestJson("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
