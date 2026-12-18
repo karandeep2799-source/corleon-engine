@@ -11,6 +11,7 @@ import {
   type IntelligenceProvider,
 } from "../../../../../lib/intelligence/providers";
 import { streamProviderReply } from "../../../../../lib/intelligence/stream";
+import { retrieveKnowledgeContext } from "../../../../../lib/intelligence/knowledge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -186,6 +187,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Conversation storage is temporarily unavailable." }, { status: 503 });
   }
 
+  let knowledgeContext = "";
+  try {
+    knowledgeContext = await retrieveKnowledgeContext(userId, messages[0].content);
+  } catch {
+    return NextResponse.json({ error: "Workspace knowledge is temporarily unavailable." }, { status: 503 });
+  }
+
   const abortController = new AbortController();
   const onRequestAbort = () => abortController.abort();
   if (request.signal.aborted) abortController.abort();
@@ -206,6 +214,7 @@ export async function POST(request: NextRequest) {
               controller.enqueue(eventFrame({ type: "delta", text: delta }));
             }
           },
+          knowledgeContext,
         );
 
         await prisma.$transaction([
