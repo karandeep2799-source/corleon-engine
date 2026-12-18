@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const session = await auth();
+  const session = process.env.AUTH_SECRET ? await auth() : null;
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: "Sign in to view conversations." }, { status: 401 });
 
