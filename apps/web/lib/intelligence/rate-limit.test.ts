@@ -10,6 +10,7 @@ const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.unstubAllEnvs();
   if (originalUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
   else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
   if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
