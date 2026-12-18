@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
             data: {
               userId,
               provider,
-              title: messages[0].content.trim().replace(/\\s+/g, " ").slice(0, 80) || "New conversation",
+              title: messages[0].content.trim().replace(/\s+/g, " ").slice(0, 80) || "New conversation",
             },
           });
 
