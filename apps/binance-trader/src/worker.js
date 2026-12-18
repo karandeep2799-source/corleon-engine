@@ -13,6 +13,26 @@ let stopped=false;
 let busy=false;
 const positions=new Map();
 const log=(event,data={})=>appendFile(ledgerPath,JSON.stringify({at:new Date().toISOString(),event,...data})+"\n");
+async function restoreState() {
+  let rows=[];
+  try { rows=(await readFile(ledgerPath,"utf8")).trim().split("\\n").filter(Boolean).map(x=>JSON.parse(x)); }
+  catch(error) { if (error.code!=="ENOENT") throw new Error("Trade ledger is unreadable; refusing to trade"); }
+  for (const symbol of config.symbols) {
+    const events=rows.filter(x=>x.symbol===symbol && (x.event==="opened"||x.event==="closed"));
+    const last=events.at(-1);
+    if (last?.event==="opened") positions.set(symbol,{entry:Number(last.entry),qty:Number(last.qty),costUsdt:Number(last.costUsdt),openedAt:Date.parse(last.at)});
+  }
+  const account=await client.account();
+  for (const symbol of config.symbols) {
+    const base=symbol.replace(/USDT$/,"");
+    const asset=account.balances.find(x=>x.asset===base);
+    const held=Number(asset?.free||0)+Number(asset?.locked||0);
+    if (held>0 && !positions.has(symbol)) {
+      stopped=true;
+      await log("reconciliation-halt",{symbol,held,reason:"Exchange balance exists without a matching open ledger position"});
+    }
+  }
+}
 async function ledgerToday() {
   try {
     const rows=(await readFile(ledgerPath,"utf8")).trim().split("\n").filter(Boolean).map(x=>JSON.parse(x));
@@ -87,6 +107,7 @@ async function cycle() {
 }
 process.on("SIGTERM",()=>{stopped=true;});
 process.on("SIGINT",()=>{stopped=true;});
+if (config.liveEnabled) await restoreState();
 await log("worker-started",{liveEnabled:config.liveEnabled,symbols:config.symbols,capitalCapInr:config.maxCapitalInr});
 console.log(`Corleon trader started. Live execution: ${config.liveEnabled ? "ENABLED" : "DISABLED"}`);
 await cycle();
