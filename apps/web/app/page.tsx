@@ -24,7 +24,52 @@ export default function Home(){
  function saveToken(){const value=tokenInput.trim();if(!value){setError('Enter your private Corleon AI access token.');return}sessionStorage.setItem('corleon-ai-access',value);setToken(value);setError('')}
  async function send(e?:FormEvent){e?.preventDefault();const text=draft.trim();if(!text||busy)return;if(!token&&!authenticated){router.push('/login');return}
  const next=[...messages,{role:'user' as const,content:text,id:crypto.randomUUID()}];setMessages(next);setDraft('');setBusy(true);setError('');
- try{const headers:Record<string,string>={'content-type':'application/json'};if(token)headers['x-corleon-access-token']=token;const payload=authenticated?{provider,messages:[{role:'user',content:text}],...(conversationId?{conversationId}:{})}:{provider,messages:next.slice(-20).map(({role,content})=>({role,content}))};const r=await fetch('/api/ai/chat',{method:'POST',headers,body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'AI request failed.');if(d.conversationId)setConversationId(d.conversationId);setMessages(current=>[...current,{role:'assistant',content:d.message,id:crypto.randomUUID()}])}
+ try{
+ const headers:Record<string,string>={'content-type':'application/json'};
+ if(token)headers['x-corleon-access-token']=token;
+ const payload={provider,messages:authenticated?[{role:'user',content:text}]:next.slice(-20).map(({role,content})=>({role,content})),...(authenticated&&conversationId?{conversationId}:{})};
+ if(authenticated){
+  const response=await fetch('/api/ai/chat/stream',{method:'POST',headers,body:JSON.stringify(payload)});
+  const errorData=await response.clone().json().catch(()=>({}));
+  if(!response.ok)throw new Error(errorData.error||'AI request failed.');
+  if(!response.body)throw new Error('Streaming is unavailable in this browser.');
+  const assistantId=crypto.randomUUID();
+  setMessages(current=>[...current,{role:'assistant',content:'',id:assistantId}]);
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer='';
+  let completed=false;
+  while(true){
+   const {done,value}=await reader.read();
+   buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
+   buffer=buffer.replace(/\r\n/g,'\n');
+   let boundary=buffer.indexOf('\n\n');
+   while(boundary>=0){
+    const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);
+    const data=frame.split('\n').filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
+    if(data){
+     const event=JSON.parse(data);
+     if(event.type==='delta'&&typeof event.text==='string'){
+      setMessages(current=>current.map(message=>message.id===assistantId?{...message,content:message.content+event.text}:message));
+     }else if(event.type==='done'){
+      if(typeof event.conversationId==='string')setConversationId(event.conversationId);
+      completed=true;
+     }else if(event.type==='error'){
+      throw new Error(typeof event.message==='string'?event.message:'The AI stream failed.');
+     }
+    }
+    boundary=buffer.indexOf('\n\n');
+   }
+   if(done)break;
+  }
+  if(!completed)throw new Error('The AI stream ended before completion. Try again.');
+ }else{
+  const response=await fetch('/api/ai/chat',{method:'POST',headers,body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'AI request failed.');
+  setMessages(current=>[...current,{role:'assistant',content:data.message,id:crypto.randomUUID()}]);
+ }
+}
  catch(cause){setError(cause instanceof Error?cause.message:'Something went wrong. Try again.')}finally{setBusy(false)}}
  const ready=useMemo(()=>providers.filter(p=>p.configured),[providers]),active=providers.find(p=>p.id===provider),title=nav.find(n=>n.id===view)?.label||'Command center';
  const selectProvider=<select value={provider} onChange={e=>setProvider(e.target.value as Provider)}>{(['openai','anthropic','google'] as Provider[]).map(id=><option key={id} value={id}>{names[id]}</option>)}</select>;
