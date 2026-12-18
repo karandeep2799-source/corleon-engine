@@ -17,8 +17,9 @@
     "build:web": "turbo run build --filter=@corleon/web",
     "dev": "turbo run dev --filter=@corleon/web",
     "lint": "turbo run lint --filter=@corleon/web",
-    "test": "turbo run test --filter=@corleon/web",
-    "typecheck": "turbo run typecheck --filter=@corleon/web"
+    "test": "turbo run test --filter=@corleon/web && pnpm --filter @corleon/binance-trader test",
+    "typecheck": "turbo run typecheck --filter=@corleon/web",
+    "test:trader": "pnpm --filter @corleon/binance-trader test"
   },
   "dependencies": {
     "@openai/agents": "^0.17.0",
