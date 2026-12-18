@@ -13,14 +13,31 @@ This document records the public BOL7 feature inventory used to guide Corleon's 
 - **AI Blaster:** Android device registration, device API keys, SMS/RCS projects, templates, campaigns, delivery and spend reporting.
 - **Social Blaster:** device registration, campaign planning, A/B variants, scheduling, platform/action filters and completion analytics.
 - **Asset Vault:** imported/generated assets, owner/status/type/model filters, saved views, and rights/version metadata.
+- **Inbox:** omnichannel conversation list, message thread, contact profile, assignments, filters and handoff.
+- **Contacts:** CSV import/mapping, custom fields, channel consent, duplicate checks and suppressions.
+- **Audience Hub:** B2B/B2C search, filters and CSV/XLSX export; third-party results remain distinct from first-party CRM data.
+- **Calendar:** personal/team booking links, availability, buffers, approvals and connected calendar support.
+- **CDP:** unified profiles, connected customer events, segmentation and audience export.
+- **Drip Campaigns:** multi-step WhatsApp, Email, SMS, RCS and Voice journeys with timing and quiet-hour controls.
+- **Channels & Connections:** WhatsApp, SMS, Email, RCS, Messenger, Instagram, Telegram and Webchat setup, senders, templates and health.
+- **Influencer Marketing:** creator tasks, targeting, rewards, proof review, referrals and payout requests.
+- **Smart CRM:** company/employee records, attendance, leave, payroll reporting and work tasks.
+- **Survey Forms:** agent scripts, BANT, CSAT/NPS, QA, verification and conditional forms.
+- **Mobile Call Centre:** supported Android SIM, SIP/PBX and cloud VoIP calling, agent/lead management and reporting.
+- **Billing:** plans, prepaid wallet/credits, usage/cost, price book, invoices and payment gateways.
+- **Domains:** DNS verification, email tracking, short links, preference center and webchat origins.
+- **Support & Help:** knowledge search, help articles, support tickets and feedback.
+- **User Roles:** membership, role and permission management, MFA/device visibility and bulk import.
 - **Integrations:** model providers, MCP, APIs, webhooks, channels, storage and usage governance.
+
+Corleon also separates several cross-cutting capabilities into dedicated workspaces: Agent Studio, Workflow Studio, Knowledge Hub and Asset Vault. These are Corleon architecture extensions rather than additional BOL7 modules.
 
 ## Implementation status
 
 | Capability | Current implementation | Remaining production dependency |
 | --- | --- | --- |
 | Unified AI Studio route | Implemented at \`/ai-studio\` | Add workspace navigation/permissions |
-| Module directory | Implemented | Individual module workflows |
+| 22-module BOL7 directory | Implemented in the Studio navigation and capability map | Individual module workflows and integrations |
 | Provider capability endpoint | Implemented; reports presence only | Verify each provider entitlement and API |
 | OpenAI image generation | Server-side adapter implemented | \`OPENAI_API_KEY\`, \`CORLEON_AI_ACCESS_TOKEN\`; provider billing |
 | Video generation | Catalogued, not connected | Provider-specific adapter and credentials |
