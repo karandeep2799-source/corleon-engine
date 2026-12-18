@@ -1,7 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import styles from './studio.module.css';
 
 type MediaType = 'image' | 'video' | 'voice' | 'music';
@@ -59,15 +60,7 @@ export default function AIStudioPage() {
   const [imageModel, setImageModel] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setToken(sessionStorage.getItem('corleon-ai-access') || '');
-      void refresh();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch('/api/studio/capabilities', { cache: 'no-store' });
@@ -80,7 +73,15 @@ export default function AIStudioPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setToken(sessionStorage.getItem('corleon-ai-access') || '');
+      void refresh();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
   const selected = modules.find((item) => item.id === section) || modules[0];
   const readyCount = providers.filter((provider) => provider.configured).length;
@@ -134,7 +135,7 @@ export default function AIStudioPage() {
             {mediaType === 'image' && <label className={styles.fieldLabel}>CANVAS SIZE<select value={size} onChange={(event) => setSize(event.target.value)}><option value="1024x1024">Square · 1:1</option><option value="1536x1024">Landscape · 3:2</option><option value="1024x1536">Portrait · 2:3</option></select></label>}
             <div className={styles.formFooter}><span>{prompt.length}/4,000 characters</span><button className={styles.primaryButton} disabled={busy || !prompt.trim()}>{busy ? 'Generating…' : 'Generate ' + mediaType + ' ↗'}</button></div>
             {error && <p className={styles.error}>{error}</p>}{!token && <p className={styles.hint}>Private access token required. Configure it in Command Center settings.</p>}
-          </form><div className={styles.preview}>{busy ? <div className={styles.loadingState}><i className={styles.spinner} /><b>Creating your image</b><small>Waiting for the configured provider.</small></div> : image ? <><img src={image} alt="Generated creative output" /><div className={styles.previewFooter}><span>{imageModel}</span><a href={image} download="corleon-generated-image.png">Download PNG ↓</a></div></> : <div className={styles.previewEmpty}><span>✳</span><b>Your canvas starts here</b><small>Generated output appears here. Shared asset persistence requires configured object storage.</small></div>}</div></div>
+          </form><div className={styles.preview}>{busy ? <div className={styles.loadingState}><i className={styles.spinner} /><b>Creating your image</b><small>Waiting for the configured provider.</small></div> : image ? <><Image src={image} alt="Generated creative output" width={1024} height={1024} unoptimized /><div className={styles.previewFooter}><span>{imageModel}</span><a href={image} download="corleon-generated-image.png">Download PNG ↓</a></div></> : <div className={styles.previewEmpty}><span>✳</span><b>Your canvas starts here</b><small>Generated output appears here. Shared asset persistence requires configured object storage.</small></div>}</div></div>
           <div className={styles.modelNote}><b>Provider catalog:</b> FLUX, GPT Image, Grok, Recraft, Qwen · Kling, Veo, Sora, LTX · ElevenLabs, MiniMax, xAI · Suno, Lyria. Catalog entries do not imply API access; only configured and tested adapters can execute.</div>
         </section>}
         {section !== 'overview' && section !== 'creative' && <section className={styles.panel}><div className={styles.panelHeader}><div><p className={styles.eyebrow}>{selected.group} / CAPABILITY MAP</p><h2>{selected.label}</h2></div><span className={styles.statusPill}>{section === 'chat' ? 'Existing workspace' : 'Integration-gated'}</span></div>
