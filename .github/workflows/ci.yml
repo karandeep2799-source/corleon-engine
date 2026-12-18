@@ -68,7 +68,7 @@ jobs:
   commit-lockfile:
     name: Commit generated pnpm lockfile
     needs: validate
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/corleon-intelligence-platform')
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/corleon-intelligence-platform')) || (github.event_name == 'pull_request' && github.head_ref == 'feat/corleon-intelligence-platform')
     runs-on: ubuntu-latest
     permissions:
       contents: write
