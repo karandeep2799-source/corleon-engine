@@ -9,7 +9,7 @@ export default function LoginPage() {
         <div className="login-brand"><span className="login-mark">C</span><span>corleon<span className="login-accent">.</span></span></div>
         <p className="login-eyebrow">SECURE WORKSPACE ACCESS</p>
         <h1>Sign in to Corleon<span className="login-accent">.</span></h1>
-        <p className="login-copy">Use your verified email or Google account to access your private AI workspace.</p>
+        <p className="login-copy">Use your configured secure sign-in method to access your private AI workspace.</p>
         <LoginForm googleEnabled={Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET)} emailEnabled={Boolean(process.env.EMAIL_SERVER && process.env.EMAIL_FROM)} />
         <p className="login-footnote">Your account and sessions are stored securely in Corleon’s database.</p>
       </section>
