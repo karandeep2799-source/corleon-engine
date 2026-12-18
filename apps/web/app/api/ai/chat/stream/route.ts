@@ -202,7 +202,9 @@ export async function POST(request: NextRequest) {
           abortController.signal,
           (delta) => {
             assistantText += delta;
-            controller.enqueue(eventFrame({ type: "delta", text: delta }));
+            if (!abortController.signal.aborted) {
+              controller.enqueue(eventFrame({ type: "delta", text: delta }));
+            }
           },
         );
 
@@ -248,7 +250,7 @@ export async function POST(request: NextRequest) {
           },
         }).catch(() => undefined);
 
-        if (!cancelled) {
+        if (!cancelled && !abortController.signal.aborted) {
           const message = error instanceof ProviderRequestError
             ? error.message
             : "The AI request could not be completed. Try again shortly.";
@@ -256,7 +258,7 @@ export async function POST(request: NextRequest) {
         }
       } finally {
         request.signal.removeEventListener("abort", onRequestAbort);
-        controller.close();
+        if (!abortController.signal.aborted) controller.close();
       }
     },
     cancel() {
