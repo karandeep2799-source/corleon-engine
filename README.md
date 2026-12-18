@@ -59,36 +59,49 @@ prisma/        Existing Prisma schema
 docs/          Architecture and operating documentation
 ```
 
-## Corleon AI workspace
+## Corleon Intelligence workspace
 
-The root route (`/`) is the Corleon AI Command Center. It provides a responsive workspace UI, provider readiness visibility, and a protected chat endpoint for OpenAI, Anthropic Claude, and Google Gemini.
+The root route (`/`) is the Corleon Intelligence workspace inside Corleon Engine. The customer-facing product uses original Corleon branding and capability labels. Upstream model identifiers and credentials remain server-side implementation details.
 
-### AI environment configuration
+### Included in the private preview
 
-Set these variables in the Vercel project environment manager (never commit real values):
+- Responsive command center and AI chat workspace with cancellable streamed responses.
+- Account sign-in through configured OAuth or verified email-link authentication, backed by database sessions.
+- User-owned conversation history with open, new-chat, and delete API support.
+- Five guided specialist workflows: research analyst, writing studio, engineering reviewer, business strategist, and data analyst.
+- Specialist results are stored in the user's conversation history and can use excerpts from that user's private knowledge hub.
+- Private knowledge sources with plain-text/Markdown ingestion, content-hash deduplication, chunking, lexical search, and retrieval context.
+- Private activity dashboard with request totals, success/failure status, timestamps, and latency.
+- Task history view for completed specialist runs.
+- Server-side model adapter routing, bounded request bodies, sanitized errors, no-store responses, and shared rate limiting.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `AUTH_SECRET` | Yes for sign-in | Auth.js session and verification-token encryption. Generate with `openssl rand -base64 32`. |
-| `AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` | Optional pair | Enables Google OAuth. Register `/api/auth/callback/google` for the preview/production host. |
-| `EMAIL_SERVER` + `EMAIL_FROM` | Optional pair | Enables passwordless email sign-in through a verified SMTP sender. |
-| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Recommended for preview/production | Enables atomic, shared AI rate limiting across serverless instances. Configure both or neither. |\n| `CORLEON_AI_ACCESS_TOKEN` | Temporary compatibility | Legacy single-workspace API token. Remove after all clients migrate to Auth.js sessions. |
-| `OPENAI_API_KEY` | One provider key | Enables OpenAI chat. |
-| `ANTHROPIC_API_KEY` | One provider key | Enables Anthropic chat. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Google chat. |
-| `OPENAI_MODEL` | No | Overrides the OpenAI model (default `gpt-6.3-astra`, Responses API). |
-| `ANTHROPIC_MODEL` | No | Overrides the Anthropic model (default `claude-sonnet-5`). |
-| `GOOGLE_MODEL` | No | Overrides the Google model (default `gemini-3.8-flash`). |
+### Configure a preview environment
 
-Configure `AUTH_SECRET` and at least one sign-in provider (Google or SMTP email) to activate account sign-in. Configure at least one AI provider key to use chat. Auth.js uses database-backed sessions and the Prisma adapter. Authenticated chat stores conversations, messages, and provider/model/status/latency usage records. Conversation list, detail, and delete endpoints scope every query to the signed-in user. The existing shared-token route is retained only as a temporary compatibility path; it is not multi-user authentication and does not create durable user-owned conversations.
+Set the following in the Vercel project environment manager:
 
-The chat API validates message shape and size, reads request bodies with a hard byte cap, times out upstream calls, normalizes provider errors, and disables response caching. OpenAI requests use the Responses API with response storage disabled. When both Upstash REST variables are configured, AI requests use a single atomic Redis Lua script for shared rate limiting across instances. If neither is configured, development uses a bounded process-local fallback; if only one is configured or Redis is unavailable, the API fails closed with 503 rather than silently bypassing the shared limit. Authenticated sessions use a cancellable Server-Sent Events (SSE) endpoint for streamed text deltas and persisted completion/usage records. The temporary legacy shared-token path continues to use the JSON endpoint. Organization-level membership authorization, retrieval-augmented knowledge and live agent execution remain future release gates.
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `AUTH_SECRET` | Auth.js session and verification-token encryption. Generate with `openssl rand -base64 32`. |
+| One verified sign-in method | Configure the OAuth credentials or the SMTP sender settings in the private environment manager. |
+| At least one model credential | Configure one or more server-side model adapters. Never use `NEXT_PUBLIC_*` for secrets. |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Shared atomic rate limiting across serverless instances. Required for production AI requests; configure both. |
 
-After setting variables, redeploy the preview project. The Integrations page and `/api/ai/status` report provider configuration without exposing secret values. The Knowledge Hub now supports private manual sources and text/Markdown ingestion up to 100 KB per document, content-hash deduplication, 1,600-character chunking with overlap, lexical search, and automatic top-five excerpt retrieval in authenticated AI chat. This is a first lexical retrieval implementation, not embeddings/vector search; PDF parsing, OCR, browser connectors, and scheduled ingestion are not enabled. Agents, Tasks, and Activity remain setup states until their runtimes and persistence integrations are connected.
+The Integrations page shows capability readiness without displaying credentials or upstream model identifiers. Production AI requests fail closed when shared rate limiting is missing, partially configured, or unavailable. A bounded process-local fallback is only available outside production.
 
-## AI workspace delivery status
+### Specialist workflow boundaries
 
-The feature branch adds provider adapters, Auth.js database sessions, Google/email sign-in wiring, per-user conversation persistence, usage records, owner-scoped conversation APIs, shared Redis rate limiting, cancellable SSE streaming, private knowledge ingestion/retrieval, and security regression tests. The Prisma migration is review-only and has not been applied. The lockfile must be generated and committed by the branch CI workflow; the full test/build pipeline must pass before this branch is ready. Do not expose the gateway as a public multi-user service until shared rate limiting, organization-level authorization, streaming/cancellation, and the remaining release checks are complete.
+The five specialists currently perform guided, single-turn tasks using the selected model and the user's retrieved workspace knowledge. They do not browse the public web, execute code, trigger external integrations, or perform autonomous multi-step actions. The research specialist explicitly identifies claims requiring external verification; it does not invent citations. Agent outputs are saved as conversations, and the Tasks view lists those runs.
+
+### Knowledge and data handling
+
+The Knowledge Hub currently accepts manually entered text and Markdown content up to 100 KB per document. It deduplicates by content hash, chunks content for lexical retrieval, and adds relevant excerpts to authenticated chat and specialist requests as untrusted reference material. PDF/DOCX/PPTX/XLSX parsing, OCR, embeddings/vector retrieval, external source connectors, and scheduled ingestion are not enabled in this preview.
+
+### Validation and migration safety
+
+The Prisma schema and migrations are review-only until a separately approved database migration. Validate schema and migration behavior against disposable PostgreSQL first. Full CI must pass Prisma validation, lint, typecheck, tests, and production build before the branch is considered release-ready. Preview smoke tests must cover sign-in, session revocation, cross-user isolation, conversation deletion, stream cancellation, rate limiting, knowledge deletion, specialist runs, and provider failure paths.
+
+The implementation audit is maintained in `docs/CORLEON_INTELLIGENCE_AUDIT.md`; the product scope and phased roadmap are in `docs/CORLEON_INTELLIGENCE_PRODUCT_SPEC.md`.
 
 ## Release safety
 
