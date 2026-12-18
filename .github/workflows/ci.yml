@@ -34,6 +34,7 @@ jobs:
         with:
           node-version: 24
 
+      # Regenerate the lockfile in CI so frozen install validates the exact manifest set.
       - name: Generate workspace lockfile
         run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
 
