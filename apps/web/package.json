@@ -14,7 +14,11 @@
     "@corleon/ui": "workspace:*",
     "next": "^16.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@auth/prisma-adapter": "2.11.3",
+    "@prisma/client": "^6.16.0",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^7.0.10"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
@@ -23,7 +27,8 @@
     "eslint": "^9.35.0",
     "eslint-config-next": "^16.0.0",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@types/nodemailer": "^7.0.4"
   },
   "packageManager": "pnpm@12.4.0"
 }
