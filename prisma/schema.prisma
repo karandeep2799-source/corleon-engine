@@ -218,6 +218,9 @@ model User {
   sessions Session[]
   conversations AiConversation[]
   providerUsage AiProviderUsage[]
+  knowledgeSources AiKnowledgeSource[]
+  knowledgeDocuments AiKnowledgeDocument[]
+  knowledgeChunks AiKnowledgeChunk[]
 }
 
 model Account {
@@ -299,6 +302,48 @@ model AiProviderUsage {
   @@index([userId, createdAt])
   @@index([organizationId, createdAt])
   @@index([provider, createdAt])
+}
+
+model AiKnowledgeSource {
+  id String @id @default(cuid())
+  userId String
+  title String
+  kind String @default("manual")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents AiKnowledgeDocument[]
+  @@index([userId, updatedAt])
+}
+
+model AiKnowledgeDocument {
+  id String @id @default(cuid())
+  sourceId String
+  userId String
+  title String
+  mimeType String @default("text/plain")
+  content String @db.Text
+  contentHash String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  source AiKnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks AiKnowledgeChunk[]
+  @@unique([sourceId, contentHash])
+  @@index([userId, createdAt])
+}
+
+model AiKnowledgeChunk {
+  id String @id @default(cuid())
+  documentId String
+  userId String
+  ordinal Int
+  content String @db.Text
+  createdAt DateTime @default(now())
+  document AiKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([documentId, ordinal])
+  @@index([userId, createdAt])
 }
 
 model OrganizationUser {
