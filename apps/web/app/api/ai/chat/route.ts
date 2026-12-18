@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { provider, messages, conversationId } = body as {
+  const { provider: requestedProvider, messages, conversationId } = body as {
     provider?: unknown;
     messages?: unknown;
     conversationId?: unknown;
