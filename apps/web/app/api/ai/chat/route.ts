@@ -72,13 +72,37 @@ export async function POST(request: NextRequest) {
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > MAX_BODY_BYTES) {
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   }
 
   let body: unknown;
+  const reader = request.body?.getReader();
+  if (!reader) {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+
   try {
-    body = await request.json();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
     return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
   }
