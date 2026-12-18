@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "../../../../lib/prisma";
 import { checkAiRateLimit, RateLimitUnavailableError } from "../../../../lib/intelligence/rate-limit";
+import { retrieveKnowledgeContext } from "../../../../lib/intelligence/knowledge";
 import {
   createProviderReply,
   ProviderRequestError,
@@ -187,9 +188,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let knowledgeContext = "";
+  if (userId) {
+    try {
+      knowledgeContext = await retrieveKnowledgeContext(userId, messages[0].content);
+    } catch {
+      return NextResponse.json({ error: "Workspace knowledge is temporarily unavailable." }, { status: 503 });
+    }
+  }
+
   const startedAt = Date.now();
   try {
-    const result = await createProviderReply(provider, providerMessages);
+    const result = await createProviderReply(provider, providerMessages, knowledgeContext);
 
     if (userId && persistedConversationId) {
       const latencyMs = Date.now() - startedAt;
