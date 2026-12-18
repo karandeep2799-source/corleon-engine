@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
+import { auth } from "../../../../auth";
+
+vi.mock("../../../../auth", () => ({ auth: vi.fn().mockResolvedValue(null) }));
 
 const originalToken = process.env.CORLEON_AI_ACCESS_TOKEN;
 const originalOpenAIKey = process.env.OPENAI_API_KEY;
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.mocked(auth).mockResolvedValue(null);
   if (originalToken === undefined) delete process.env.CORLEON_AI_ACCESS_TOKEN;
   else process.env.CORLEON_AI_ACCESS_TOKEN = originalToken;
   if (originalOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
@@ -26,13 +30,13 @@ function request(body: string, token?: string, headers: Record<string, string> =
 }
 
 describe("POST /api/ai/chat", () => {
-  it("fails closed when access control is not configured", async () => {
+  it("rejects unauthenticated requests when no legacy access token is configured", async () => {
     delete process.env.CORLEON_AI_ACCESS_TOKEN;
     const response = await POST(request(JSON.stringify({
       provider: "openai",
       messages: [{ role: "user", content: "Hello" }],
     })));
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(401);
   });
 
   it("rejects an invalid shared access token", async () => {
