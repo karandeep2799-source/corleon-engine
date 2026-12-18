@@ -69,19 +69,28 @@ Set these variables in the Vercel project environment manager (never commit real
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `CORLEON_AI_ACCESS_TOKEN` | Yes | Shared private access token for the AI chat API. Use a long, random value. |
+| `AUTH_SECRET` | Yes for sign-in | Auth.js session and verification-token encryption. Generate with `openssl rand -base64 32`. |
+| `AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` | Optional pair | Enables Google OAuth. Register `/api/auth/callback/google` for the preview/production host. |
+| `EMAIL_SERVER` + `EMAIL_FROM` | Optional pair | Enables passwordless email sign-in through a verified SMTP sender. |
+| `CORLEON_AI_ACCESS_TOKEN` | Temporary compatibility | Legacy single-workspace API token. Remove after all clients migrate to Auth.js sessions. |
 | `OPENAI_API_KEY` | One provider key | Enables OpenAI chat. |
-| `ANTHROPIC_API_KEY` | One provider key | Enables Claude chat. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Gemini chat. |
-| `OPENAI_MODEL` | No | Overrides the default OpenAI model (`gpt-6.3-astra`, Responses API). |
-| `ANTHROPIC_MODEL` | No | Overrides the default Anthropic model (`claude-sonnet-5`). |
-| `GOOGLE_MODEL` | No | Overrides the default Gemini model (`gemini-3.8-flash`). |
+| `ANTHROPIC_API_KEY` | One provider key | Enables Anthropic chat. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Google chat. |
+| `OPENAI_MODEL` | No | Overrides the OpenAI model (default `gpt-6.3-astra`, Responses API). |
+| `ANTHROPIC_MODEL` | No | Overrides the Anthropic model (default `claude-sonnet-5`). |
+| `GOOGLE_MODEL` | No | Overrides the Google model (default `gemini-3.8-flash`). |
 
-At least one provider key and the access token are needed for chat to work. The browser stores the access token in session storage only; provider API keys remain server-side. The chat route validates message shape and size, reads request bodies with a hard byte cap, times out upstream calls, normalizes provider errors, disables response caching, and applies a bounded per-instance request limit. OpenAI requests use the Responses API with response storage disabled. The rate limiter remains process-local and is not a substitute for a shared Redis/Upstash limiter.
+Configure `AUTH_SECRET` and at least one sign-in provider (Google or SMTP email) to activate account sign-in. Configure at least one AI provider key to use chat. Auth.js uses database-backed sessions and the Prisma adapter. Authenticated chat stores conversations, messages, and provider/model/status/latency usage records. Conversation list, detail, and delete endpoints scope every query to the signed-in user. The existing shared-token route is retained only as a temporary compatibility path; it is not multi-user authentication and does not create durable user-owned conversations.
 
-After setting variables, redeploy the Vercel project. The app's Integrations page and `/api/ai/status` report provider configuration without exposing secret values. The Agents, Knowledge Hub, Tasks, and Activity pages remain setup states until their respective runtimes and persistence integrations are connected. The shared-token gate is not real user authentication or organization membership enforcement. Conversations are not durably stored and the API currently returns completed JSON rather than a token stream. Do not expose this gateway as a public multi-user service until real session authentication, tenant-scoped authorization, shared rate limiting, persistent conversation storage, and streaming/cancellation are implemented and tested.
+The chat API validates message shape and size, reads request bodies with a hard byte cap, times out upstream calls, normalizes provider errors, and disables response caching. OpenAI requests use the Responses API with response storage disabled. The current rate limiter remains process-local and must be replaced with a shared atomic store before multi-instance public rollout. The API returns completed JSON rather than a token stream. Organization-level membership authorization, streaming/cancellation, retrieval-augmented knowledge, and live agent execution remain future release gates.
 
-## AI workspace delivery status\n\nThe current branch adds a typed provider adapter, provider response normalization, bounded request parsing, security-focused route tests, and provider configuration documentation. It does **not** claim production-grade multi-user identity, persistent chat history, token streaming, retrieval-augmented knowledge, or autonomous agent execution. The Prisma schema already contains `CloudWorkspace` and `Organization` concepts; those models are not yet linked to a verified authenticated session in the AI routes. No database migration is generated or applied by this increment.\n\n## Release safety
+After setting variables, redeploy the preview project. The Integrations page and `/api/ai/status` report provider configuration without exposing secret values. Agents, Knowledge Hub, Tasks, and Activity remain setup states until their runtimes and persistence integrations are connected.
+
+## AI workspace delivery status
+
+The feature branch adds provider adapters, Auth.js database sessions, Google/email sign-in wiring, per-user conversation persistence, usage records, owner-scoped conversation APIs, request limits, and security regression tests. The Prisma migration is review-only and has not been applied. The lockfile must be generated and committed by the branch CI workflow; the full test/build pipeline must pass before this branch is ready. Do not expose the gateway as a public multi-user service until shared rate limiting, organization-level authorization, streaming/cancellation, and the remaining release checks are complete.
+
+## Release safety
 
 - Keep production financial execution disabled; Binance integration is market-data and paper-trading only.
 - Do not apply Prisma migrations as part of a web deployment.
