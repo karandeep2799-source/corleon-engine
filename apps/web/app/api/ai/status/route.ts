@@ -5,20 +5,20 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const providers = [
     {
-      id: "openai",
-      name: "OpenAI",
+      id: "primary",
+      name: "Primary model",
       configured: Boolean(process.env.OPENAI_API_KEY),
       model: process.env.CORLEON_PRIMARY_LABEL || "General purpose",
     },
     {
-      id: "anthropic",
-      name: "Anthropic",
+      id: "reasoning",
+      name: "Advanced reasoning",
       configured: Boolean(process.env.ANTHROPIC_API_KEY),
       model: process.env.CORLEON_REASONING_LABEL || "Deep reasoning",
     },
     {
-      id: "google",
-      name: "Google",
+      id: "fast",
+      name: "Fast model",
       configured: Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY),
       model: process.env.CORLEON_FAST_LABEL || "Low latency",
     },
