@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { ...result, ...(persistedConversationId ? { conversationId: persistedConversationId } : {}) },
+      { message: result.message, model: "Configured model", ...(persistedConversationId ? { conversationId: persistedConversationId } : {}) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
