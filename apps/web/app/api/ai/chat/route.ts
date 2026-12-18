@@ -121,6 +121,7 @@ export async function POST(request: NextRequest) {
     messages?: unknown;
     conversationId?: unknown;
   };
+  const provider = requestedProvider === "primary" ? "openai" : requestedProvider === "reasoning" ? "anthropic" : requestedProvider === "fast" ? "google" : requestedProvider;
   if (
     (provider !== "openai" && provider !== "anthropic" && provider !== "google")
     || !validMessages(messages)
