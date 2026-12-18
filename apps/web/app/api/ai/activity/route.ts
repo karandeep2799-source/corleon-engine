@@ -32,9 +32,13 @@ export async function GET() {
     return NextResponse.json({
       summary: { total, successful, failed },
       events: events.map((event) => ({
-        ...event,
+        id: event.id,
         capability: capabilityLabel(event.provider),
-        provider: undefined,
+        model: event.model ? "Configured model" : null,
+        status: event.status,
+        latencyMs: event.latencyMs,
+        createdAt: event.createdAt,
+        conversationId: event.conversationId,
       })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
