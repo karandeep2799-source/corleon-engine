@@ -29,10 +29,10 @@ Base: `main`
 
 1. Organization-level RBAC is not yet enforced. User ownership is enforced for the current private workspace, but this is not yet a fully tenant-isolated organization product.
 2. Knowledge ingestion is plain text/Markdown only. PDF/DOCX/PPTX/XLSX parsing, OCR, embeddings, vector search, external source connectors, and scheduled ingestion are not implemented.
-3. Agents and task/workflow screens remain setup states. There is no production agent execution loop, multi-agent delegation, durable run orchestration, or approval engine exposed in this increment.
+3. Five guided specialist workflows (research, writing, engineering review, business strategy, and data analysis) now run authenticated single-turn tasks through the selected model adapter. Runs are persisted as user-owned conversations and appear in task history. They are not autonomous agents: no public web browsing, external tool calls, code execution, multi-agent delegation, durable background orchestration, or approval engine is enabled.
 4. Research/browser tools, source citation verification, and browser automation are not yet implemented in the product.
 5. Sandboxed Python/JavaScript execution, code workspace, artifact generation/export, and collaboration are not yet implemented.
-6. Usage is recorded, but budget enforcement, organization quotas, administrator audit UI, evaluation dashboards, and full trace observability remain outstanding.
+6. Usage is recorded and a private user-scoped activity dashboard is available. Budget enforcement, organization quotas, administrator audit UI, evaluation dashboards, and full trace observability remain outstanding.
 7. The legacy shared-token compatibility path remains and must be removed after clients migrate to authenticated sessions.
 8. OAuth/email sign-in and provider operations require valid preview environment configuration; credentials are not committed.
 
