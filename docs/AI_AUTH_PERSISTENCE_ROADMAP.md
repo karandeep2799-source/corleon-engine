@@ -88,3 +88,12 @@ Production and preview environments should set both Upstash values before enabli
 Authenticated users can now call `POST /api/ai/chat/stream` for Server-Sent Events. The endpoint streams text deltas from the configured OpenAI Responses, Anthropic Messages, or Google Gemini streaming API, and uses the request/stream cancellation signal to abort upstream fetches. On successful completion it persists the assistant message and records model, available token counts, status, and latency. Provider errors are normalized into an SSE error event after the stream begins.
 
 The existing `POST /api/ai/chat` JSON endpoint remains for legacy shared-token clients. The main workspace uses the SSE route when it detects an authenticated session. Streaming is currently bounded by a 120-second upstream abort timeout; actual deployment duration also depends on the Vercel function's configured maximum duration. The feature branch still needs preview end-to-end validation with real provider credentials and a provisioned database.
+
+
+## Knowledge ingestion and retrieval increment
+
+The branch adds user-owned `AiKnowledgeSource`, `AiKnowledgeDocument`, and `AiKnowledgeChunk` models with a review-only PostgreSQL migration. The Knowledge Hub UI can create private sources, paste text/Markdown documents up to 100 KB, and test lexical retrieval. Ingestion normalizes text, chunks it at approximately 1,600 characters with overlap, hashes content for per-source deduplication, and stores chunks with user ownership. Every source/document/chunk query is scoped to the authenticated user.
+
+Authenticated chat now retrieves up to five matching chunks from that user's knowledge store and includes them in the provider system instructions with an explicit warning to treat excerpts as untrusted source material, not instructions. The initial retrieval is lexical term matching, not embeddings or vector search. PDF extraction, OCR, external connector ingestion, scheduled refresh, document deletion, and organization-shared knowledge are not yet implemented.
+
+The knowledge migration is not applied to any database. Validate the migration on a disposable PostgreSQL database and add ingestion/search integration tests before release. Real-user preview testing is blocked until Auth.js secrets, a database, and provider credentials are configured.
