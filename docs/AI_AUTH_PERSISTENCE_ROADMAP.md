@@ -81,3 +81,10 @@ The AI chat route now calls a shared rate-limit module. When both `UPSTASH_REDIS
 If neither credential is configured, the bounded in-memory limiter remains available for local development. A partial configuration or an unavailable shared store fails closed with HTTP 503; the route does not silently fall back to per-instance limits when a shared store was explicitly configured.
 
 Production and preview environments should set both Upstash values before enabling public multi-user use. The shared store is not provisioned or connected by this code change.
+
+
+## Streaming and cancellation increment
+
+Authenticated users can now call `POST /api/ai/chat/stream` for Server-Sent Events. The endpoint streams text deltas from the configured OpenAI Responses, Anthropic Messages, or Google Gemini streaming API, and uses the request/stream cancellation signal to abort upstream fetches. On successful completion it persists the assistant message and records model, available token counts, status, and latency. Provider errors are normalized into an SSE error event after the stream begins.
+
+The existing `POST /api/ai/chat` JSON endpoint remains for legacy shared-token clients. The main workspace uses the SSE route when it detects an authenticated session. Streaming is currently bounded by a 120-second upstream abort timeout; actual deployment duration also depends on the Vercel function's configured maximum duration. The feature branch still needs preview end-to-end validation with real provider credentials and a provisioned database.
