@@ -6,7 +6,6 @@ import {
   createProviderReply,
   ProviderRequestError,
   type IntelligenceMessage,
-  type IntelligenceProvider,
 } from "../../../../lib/intelligence/providers";
 
 export const runtime = "nodejs";
