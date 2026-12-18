@@ -45,7 +45,7 @@ These features must be implemented against the pinned upstream A2A specification
 Run from the repository root:
 
 ```bash
-pnpm --filter @corleon/web test -- apps/web/lib/a2a/discovery.test.ts
+pnpm --filter @corleon/web test -- lib/a2a/discovery.test.ts
 pnpm --filter @corleon/web typecheck
 pnpm --filter @corleon/web lint
 ```
