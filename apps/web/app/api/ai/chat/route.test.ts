@@ -85,7 +85,7 @@ describe("POST /api/ai/chat", () => {
     process.env.OPENAI_API_KEY = "provider-secret";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
       id: "resp_test",
-      model: "test-model",
+      model: "Configured model",
       output_text: "Hello from Corleon",
     }), { status: 200 })));
 
