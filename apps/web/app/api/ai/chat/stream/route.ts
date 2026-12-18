@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
     messages?: unknown;
     conversationId?: unknown;
   };
+  const provider: IntelligenceProvider = requestedProvider === "primary" ? "openai" : requestedProvider === "reasoning" ? "anthropic" : requestedProvider === "fast" ? "google" : requestedProvider as IntelligenceProvider;
   if (
     !isProvider(provider)
     || !isSingleUserMessage(messages)
