@@ -15,7 +15,7 @@ const positions=new Map();
 const log=(event,data={})=>appendFile(ledgerPath,JSON.stringify({at:new Date().toISOString(),event,...data})+"\n");
 async function restoreState() {
   let rows=[];
-  try { rows=(await readFile(ledgerPath,"utf8")).trim().split("\\n").filter(Boolean).map(x=>JSON.parse(x)); }
+  try { rows=(await readFile(ledgerPath,"utf8")).trim().split("\n").filter(Boolean).map(x=>JSON.parse(x)); }
   catch(error) { if (error.code!=="ENOENT") throw new Error("Trade ledger is unreadable; refusing to trade"); }
   for (const symbol of config.symbols) {
     const events=rows.filter(x=>x.symbol===symbol && (x.event==="opened"||x.event==="closed"));
@@ -38,7 +38,10 @@ async function ledgerToday() {
     const rows=(await readFile(ledgerPath,"utf8")).trim().split("\n").filter(Boolean).map(x=>JSON.parse(x));
     const day=new Date().toISOString().slice(0,10);
     return rows.filter(x=>x.at?.slice(0,10)===day && x.event==="closed").reduce((s,x)=>s+Math.max(0,-Number(x.pnlInr||0)),0);
-  } catch { return 0; }
+  } catch(error) {
+    if (error.code==="ENOENT") return 0;
+    throw new Error("Daily trade ledger is unreadable; loss guard cannot be verified");
+  }
 }
 async function rules(symbol) {
   const info=await client.exchangeInfo(symbol);
