@@ -52,6 +52,43 @@ function isAgentId(value: unknown): value is AgentId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(AGENTS, value);
 }
 
+async function readJsonBody(request: NextRequest): Promise<unknown> {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    throw new Error("BODY_TOO_LARGE");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("INVALID_BODY");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") throw error;
+    throw new Error("INVALID_BODY");
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new Error("INVALID_BODY");
+  }
+}
+
 function resolveProvider(value: unknown): IntelligenceProvider | null {
   if (value === "primary" || value === "openai") return "openai";
   if (value === "reasoning" || value === "anthropic") return "anthropic";
@@ -97,16 +134,15 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 
-  const length = Number(request.headers.get("content-length") || 0);
-  if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
-  }
-
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    body = await readJsonBody(request);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "BODY_TOO_LARGE";
+    return NextResponse.json(
+      { error: tooLarge ? "Request body is too large." : "Invalid JSON request body." },
+      { status: tooLarge ? 413 : 400 },
+    );
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
