@@ -29,7 +29,7 @@ export async function GET() {
       status: "ok",
       service: "corleon-ai",
       accessControlEnabled: Boolean(process.env.AUTH_SECRET || process.env.CORLEON_AI_ACCESS_TOKEN),
-      authenticationConfigured: Boolean(process.env.AUTH_SECRET && providers.length > 0),
+      authenticationConfigured: Boolean(process.env.AUTH_SECRET && ((process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET) || (process.env.EMAIL_SERVER && process.env.EMAIL_FROM))),
       providers,
       readyProviders: providers.filter((provider) => provider.configured).length,
     },
