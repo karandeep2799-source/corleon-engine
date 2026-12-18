@@ -94,10 +94,31 @@ export async function discoverA2AAgentCard(rawUrl: string, allowedHosts: string[
   const contentLength = Number(response.headers.get("content-length") || 0);
   if (contentLength > MAX_CARD_BYTES) throw new A2ADiscoveryError("The remote Agent Card is too large.", 502);
 
-  const body = await response.text();
-  if (Buffer.byteLength(body, "utf8") > MAX_CARD_BYTES) {
-    throw new A2ADiscoveryError("The remote Agent Card is too large.", 502);
+  if (!response.body) throw new A2ADiscoveryError("The remote Agent Card response was empty.", 502);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_CARD_BYTES) {
+        await reader.cancel();
+        throw new A2ADiscoveryError("The remote Agent Card is too large.", 502);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
   }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 
   let parsed: unknown;
   try {
