@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type KnowledgeSource = { id: string; title: string; kind: string; _count: { documents: number } };
 type KnowledgeDocument = { id: string; sourceId: string; title: string; mimeType: string; _count: { chunks: number } };
@@ -18,7 +18,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const [sourceResponse, documentResponse] = await Promise.all([
       fetch("/api/ai/knowledge/sources", { cache: "no-store" }),
       fetch("/api/ai/knowledge/documents", { cache: "no-store" }),
@@ -33,11 +33,11 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
     setSources(nextSources);
     setDocuments(documentData.documents as KnowledgeDocument[]);
     setSelectedSource((current) => current || nextSources[0]?.id || "");
-  }
+  }, []);
 
   useEffect(() => {
     if (authenticated) void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Knowledge hub is unavailable."));
-  }, [authenticated]);
+  }, [authenticated, load]);
 
   async function createSource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
