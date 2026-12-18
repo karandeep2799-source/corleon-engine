@@ -1,0 +1,16 @@
+{
+  "name": "@corleon/binance-trader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "test": "node --test",
+    "check": "node --check src/server.js && node --check src/worker.js && node --check src/binance.js && node --check src/risk.js && node --check src/strategy.js"
+  },
+  "dependencies": {}
+}
