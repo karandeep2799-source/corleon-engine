@@ -57,6 +57,24 @@ describe("createProviderReply", () => {
       .rejects.toBeInstanceOf(ProviderRequestError);
   });
 
+
+  it("normalizes Anthropic text blocks", async () => {
+    process.env.ANTHROPIC_API_KEY = "anthropic-test-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      model: "claude-test-model",
+      content: [
+        { type: "thinking", thinking: "private reasoning" },
+        { type: "text", text: "A concise answer" },
+      ],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await createProviderReply("anthropic", [{ role: "user", content: "Hello" }]);
+    expect(result).toEqual({ message: "A concise answer", model: "claude-test-model" });
+    const requestInit = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(requestInit.headers).get("x-api-key")).toBe("anthropic-test-key");
+  });
+
   it("maps assistant messages to the provider's model role", async () => {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = "google-test-key";
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
