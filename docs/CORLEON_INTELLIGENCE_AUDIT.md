@@ -71,3 +71,10 @@ The AI chat route now supports an atomic Upstash Redis rate limiter via the REST
 ## Streaming increment (2026-12-18)
 
 The authenticated AI workspace now uses a new SSE route for streamed text deltas with request cancellation propagated to provider fetches. OpenAI Responses, Anthropic Messages, and Google Gemini streaming endpoints are supported through a normalized adapter. Completed assistant responses and available usage metadata are persisted. The legacy shared-token JSON endpoint remains for compatibility. Real provider streaming and client-disconnect behavior still require preview end-to-end tests; Vercel build-rate-limit failures have prevented a preview deployment so far.
+
+
+## Knowledge Hub increment (2026-12-18)
+
+The Knowledge Hub is no longer only an empty state. Authenticated users can create private manual sources, ingest bounded plain text/Markdown, deduplicate by SHA-256 content hash, chunk text with overlap, list indexed documents, and test lexical retrieval. Authenticated chat automatically retrieves up to five relevant chunks scoped to the signed-in user and passes them as untrusted reference context to the selected provider. New Prisma models and a review-only migration back this feature.
+
+This first implementation does not include embeddings/vector search, PDF/OCR, browser or app connectors, scheduled refresh, document deletion, or organization-shared knowledge. The migration has not been applied. The new knowledge routes and chunking/retrieval tests are part of the pending CI validation.
