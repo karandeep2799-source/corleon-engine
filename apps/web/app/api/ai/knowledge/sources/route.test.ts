@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "./route";
+
+vi.mock("../../../../../auth", () => ({ auth: vi.fn().mockResolvedValue(null) }));
 
 const originalSecret = process.env.AUTH_SECRET;
 
