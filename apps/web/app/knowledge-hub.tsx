@@ -36,7 +36,11 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
   }, []);
 
   useEffect(() => {
-    if (authenticated) void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Knowledge hub is unavailable."));
+    if (!authenticated) return;
+    const timer = window.setTimeout(() => {
+      void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Knowledge hub is unavailable."));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [authenticated, load]);
 
   async function createSource(event: FormEvent<HTMLFormElement>) {
