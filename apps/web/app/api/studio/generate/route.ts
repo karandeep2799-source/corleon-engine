@@ -5,6 +5,20 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const allowedSizes = new Set(['1024x1024', '1536x1024', '1024x1536']);
 const allowedQualities = new Set(['low', 'medium', 'high']);
+const requestBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function rateAllowed(request: NextRequest) {
+  const key = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const now = Date.now();
+  const bucket = requestBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    requestBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (bucket.count >= 4) return false;
+  bucket.count += 1;
+  return true;
+}
 
 function isAuthorized(request: NextRequest) {
   const expected = process.env.CORLEON_AI_ACCESS_TOKEN;
@@ -21,6 +35,9 @@ export async function POST(request: NextRequest) {
   }
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized. Connect your private Corleon workspace first.' }, { status: 401 });
+  }
+  if (!rateAllowed(request)) {
+    return NextResponse.json({ error: 'Image generation rate limit reached. Wait a minute and try again.' }, { status: 429 });
   }
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'Image generation is not configured. Add OPENAI_API_KEY to the server environment.' }, { status: 503 });
