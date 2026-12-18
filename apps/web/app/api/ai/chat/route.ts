@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "../../../../lib/prisma";
@@ -25,8 +26,6 @@ function legacyAuthorized(request: NextRequest): boolean {
   const providedBytes = Buffer.from(provided);
   return expectedBytes.length === providedBytes.length && timingSafeEqual(expectedBytes, providedBytes);
 }
-
-import { timingSafeEqual } from "node:crypto";
 
 function rateAllowed(request: NextRequest, identity: string): boolean {
   const key = identity || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -71,7 +70,7 @@ export async function POST(request: NextRequest) {
   if (!userId && !hasLegacyAccess) {
     return NextResponse.json({ error: "Sign in to access Corleon AI." }, { status: 401 });
   }
-  if (!rateAllowed(request, userId || "legacy")) {
+  if (!rateAllowed(request, userId || "")) {
     return NextResponse.json(
       { error: "Rate limit reached. Wait a minute and try again." },
       { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } },
