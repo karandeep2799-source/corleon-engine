@@ -72,7 +72,7 @@ Set these variables in the Vercel project environment manager (never commit real
 | `AUTH_SECRET` | Yes for sign-in | Auth.js session and verification-token encryption. Generate with `openssl rand -base64 32`. |
 | `AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` | Optional pair | Enables Google OAuth. Register `/api/auth/callback/google` for the preview/production host. |
 | `EMAIL_SERVER` + `EMAIL_FROM` | Optional pair | Enables passwordless email sign-in through a verified SMTP sender. |
-| `CORLEON_AI_ACCESS_TOKEN` | Temporary compatibility | Legacy single-workspace API token. Remove after all clients migrate to Auth.js sessions. |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Recommended for preview/production | Enables atomic, shared AI rate limiting across serverless instances. Configure both or neither. |\n| `CORLEON_AI_ACCESS_TOKEN` | Temporary compatibility | Legacy single-workspace API token. Remove after all clients migrate to Auth.js sessions. |
 | `OPENAI_API_KEY` | One provider key | Enables OpenAI chat. |
 | `ANTHROPIC_API_KEY` | One provider key | Enables Anthropic chat. |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Google chat. |
@@ -82,7 +82,7 @@ Set these variables in the Vercel project environment manager (never commit real
 
 Configure `AUTH_SECRET` and at least one sign-in provider (Google or SMTP email) to activate account sign-in. Configure at least one AI provider key to use chat. Auth.js uses database-backed sessions and the Prisma adapter. Authenticated chat stores conversations, messages, and provider/model/status/latency usage records. Conversation list, detail, and delete endpoints scope every query to the signed-in user. The existing shared-token route is retained only as a temporary compatibility path; it is not multi-user authentication and does not create durable user-owned conversations.
 
-The chat API validates message shape and size, reads request bodies with a hard byte cap, times out upstream calls, normalizes provider errors, and disables response caching. OpenAI requests use the Responses API with response storage disabled. The current rate limiter remains process-local and must be replaced with a shared atomic store before multi-instance public rollout. The API returns completed JSON rather than a token stream. Organization-level membership authorization, streaming/cancellation, retrieval-augmented knowledge, and live agent execution remain future release gates.
+The chat API validates message shape and size, reads request bodies with a hard byte cap, times out upstream calls, normalizes provider errors, and disables response caching. OpenAI requests use the Responses API with response storage disabled. When both Upstash REST variables are configured, AI requests use a single atomic Redis Lua script for shared rate limiting across instances. If neither is configured, development uses a bounded process-local fallback; if only one is configured or Redis is unavailable, the API fails closed with 503 rather than silently bypassing the shared limit. The API returns completed JSON rather than a token stream. Organization-level membership authorization, streaming/cancellation, retrieval-augmented knowledge, and live agent execution remain future release gates.
 
 After setting variables, redeploy the preview project. The Integrations page and `/api/ai/status` report provider configuration without exposing secret values. Agents, Knowledge Hub, Tasks, and Activity remain setup states until their runtimes and persistence integrations are connected.
 
