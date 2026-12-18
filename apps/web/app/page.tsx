@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 type Provider='openai'|'anthropic'|'google'; type View='home'|'chat'|'studio'|'agents'|'knowledge'|'tasks'|'integrations'|'activity'|'settings';
 type Message={role:'user'|'assistant';content:string;id:string}; type ProviderStatus={id:Provider;name:string;configured:boolean;model:string};
