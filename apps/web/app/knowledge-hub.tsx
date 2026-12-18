@@ -12,6 +12,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
   const [selectedSource, setSelectedSource] = useState("");
   const [documentTitle, setDocumentTitle] = useState("");
   const [content, setContent] = useState("");
+  const [documentMimeType, setDocumentMimeType] = useState<"text/plain" | "text/markdown">("text/markdown");
   const [query, setQuery] = useState("");
   const [searchContext, setSearchContext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,7 +80,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
           sourceId: selectedSource,
           title: documentTitle,
           content,
-          mimeType: "text/markdown",
+          mimeType: documentMimeType,
         }),
       });
       const data = await response.json();
@@ -174,6 +175,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
           <h3>2. Index a text document</h3>
           <p>Paste text or Markdown up to 100 KB. PDF, OCR and external connector ingestion are not enabled in this first version.</p>
           <form onSubmit={ingestDocument} className="knowledge-form">
+            <label>Import a file (.txt or .md)<input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={async (event) => { const file = event.currentTarget.files?.[0]; if (!file) return; if (file.size > 100_000) { setError("Keep each imported file under 100 KB."); event.currentTarget.value = ""; return; } try { const text = await file.text(); setDocumentTitle(file.name.replace(/\\.(txt|md)$/i, "")); setContent(text); setDocumentMimeType(file.name.toLowerCase().endsWith(".md") ? "text/markdown" : "text/plain"); setError(""); setNotice("File loaded. Choose a destination and index it."); } catch { setError("The selected file could not be read."); } }}/></label>
             <label>Document title<input value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} maxLength={200} required placeholder="API reference"/></label>
             <label>Destination source<select value={selectedSource} onChange={(event) => setSelectedSource(event.target.value)} required><option value="">Select a source</option>{sources.map((source) => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label>
             <label>Document content<textarea value={content} onChange={(event) => setContent(event.target.value)} rows={8} maxLength={100000} required placeholder="Paste approved text or Markdown here…"/></label>
