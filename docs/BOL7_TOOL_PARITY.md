@@ -53,7 +53,7 @@ Corleon also separates several cross-cutting capabilities into dedicated workspa
 ## Security and release rules
 
 - Provider credentials stay server-side. Never expose API keys in browser payloads or logs.
-- The image endpoint requires the existing Corleon AI access token and validates request size, media type and allowed output settings.
+- The image endpoint requires the existing Corleon AI access token and validates prompt size, media type and allowed output settings. It currently uses a per-instance in-memory rate limit; add a shared Redis/Upstash limiter before broad multi-instance public use.
 - Unimplemented provider adapters return explicit errors; the application must not fabricate generation results.
 - Voice cloning requires explicit rights and consent. Music and generated media require a license review before commercial use.
 - Messaging, campaign dispatch, social engagement, paid provider calls and production publishing remain gated by real credentials and explicit approval.
