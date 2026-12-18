@@ -59,27 +59,49 @@ prisma/        Existing Prisma schema
 docs/          Architecture and operating documentation
 ```
 
-## Corleon AI workspace
+## Corleon Intelligence workspace
 
-The root route (`/`) is the Corleon AI Command Center. It provides a responsive workspace UI, provider readiness visibility, and a protected chat endpoint for OpenAI, Anthropic Claude, and Google Gemini.
+The root route (`/`) is the Corleon Intelligence workspace inside Corleon Engine. The customer-facing product uses original Corleon branding and capability labels. Upstream model identifiers and credentials remain server-side implementation details.
 
-### AI environment configuration
+### Included in the private preview
 
-Set these variables in the Vercel project environment manager (never commit real values):
+- Responsive command center and AI chat workspace with cancellable streamed responses.
+- Account sign-in through configured OAuth or verified email-link authentication, backed by database sessions.
+- User-owned conversation history with open, new-chat, and delete API support.
+- Five guided specialist workflows: research analyst, writing studio, engineering reviewer, business strategist, and data analyst.
+- Specialist results are stored in the user's conversation history and can use excerpts from that user's private knowledge hub.
+- Private knowledge sources with plain-text/Markdown ingestion, content-hash deduplication, chunking, lexical search, and retrieval context.
+- Private activity dashboard with request totals, success/failure status, timestamps, and latency.
+- Task history view for completed specialist runs.
+- Server-side model adapter routing, bounded request bodies, sanitized errors, no-store responses, and shared rate limiting.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `CORLEON_AI_ACCESS_TOKEN` | Yes | Shared private access token for the AI chat API. Use a long, random value. |
-| `OPENAI_API_KEY` | One provider key | Enables OpenAI chat. |
-| `ANTHROPIC_API_KEY` | One provider key | Enables Claude chat. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | One provider key | Enables Gemini chat. |
-| `OPENAI_MODEL` | No | Overrides the default OpenAI model (`gpt-4o-mini`). |
-| `ANTHROPIC_MODEL` | No | Overrides the default Claude model (`claude-3-5-haiku-latest`). |
-| `GOOGLE_MODEL` | No | Overrides the default Gemini model (`gemini-2.0-flash`). |
+### Configure a preview environment
 
-At least one provider key and the access token are needed for chat to work. The browser stores the access token in session storage only; provider API keys remain server-side. The chat route validates message shape and size, caps retained context, times out upstream calls, and applies a per-instance request limit. For multi-instance production workloads, replace the in-memory limiter with a shared Redis/Upstash limiter before broad public access.
+Set the following in the Vercel project environment manager:
 
-After setting variables, redeploy the Vercel project. The app's Integrations page and `/api/ai/status` report provider configuration without exposing secret values. The Agents, Knowledge Hub, Tasks, and Activity pages are honest setup states until their respective runtimes and persistence integrations are connected.
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `AUTH_SECRET` | Auth.js session and verification-token encryption. Generate with `openssl rand -base64 32`. |
+| One verified sign-in method | Configure the OAuth credentials or the SMTP sender settings in the private environment manager. |
+| At least one model credential | Configure one or more server-side model adapters. Never use `NEXT_PUBLIC_*` for secrets. |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Shared atomic rate limiting across serverless instances. Required for production AI requests; configure both. |
+
+The Integrations page shows capability readiness without displaying credentials or upstream model identifiers. Production AI requests fail closed when shared rate limiting is missing, partially configured, or unavailable. A bounded process-local fallback is only available outside production.
+
+### Specialist workflow boundaries
+
+The five specialists currently perform guided, single-turn tasks using the selected model and the user's retrieved workspace knowledge. They do not browse the public web, execute code, trigger external integrations, or perform autonomous multi-step actions. The research specialist explicitly identifies claims requiring external verification; it does not invent citations. Agent outputs are saved as conversations, and the Tasks view lists those runs.
+
+### Knowledge and data handling
+
+The Knowledge Hub currently accepts manually entered text and Markdown content up to 100 KB per document. It deduplicates by content hash, chunks content for lexical retrieval, and adds relevant excerpts to authenticated chat and specialist requests as untrusted reference material. PDF/DOCX/PPTX/XLSX parsing, OCR, embeddings/vector retrieval, external source connectors, and scheduled ingestion are not enabled in this preview.
+
+### Validation and migration safety
+
+The Prisma schema and migrations are review-only until a separately approved database migration. Validate schema and migration behavior against disposable PostgreSQL first. Full CI must pass Prisma validation, lint, typecheck, tests, and production build before the branch is considered release-ready. Preview smoke tests must cover sign-in, session revocation, cross-user isolation, conversation deletion, stream cancellation, rate limiting, knowledge deletion, specialist runs, and provider failure paths.
+
+The implementation audit is maintained in `docs/CORLEON_INTELLIGENCE_AUDIT.md`; the product scope and phased roadmap are in `docs/CORLEON_INTELLIGENCE_PRODUCT_SPEC.md`.
 
 ## Release safety
 

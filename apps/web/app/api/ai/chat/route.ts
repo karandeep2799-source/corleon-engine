@@ -1,15 +1,252 @@
-import { timingSafeEqual } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
-export const runtime='nodejs';
-export const dynamic='force-dynamic';
-type ChatMessage={role:'user'|'assistant';content:string};
-const buckets=new Map<string,{count:number;resetAt:number}>();
-function authorized(req:NextRequest){const expected=process.env.CORLEON_AI_ACCESS_TOKEN,provided=req.headers.get('x-corleon-access-token');if(!expected||!provided)return false;const a=Buffer.from(expected),b=Buffer.from(provided);return a.length===b.length&&timingSafeEqual(a,b)}
-function rateAllowed(req:NextRequest){const key=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown',now=Date.now(),entry=buckets.get(key);if(!entry||entry.resetAt<=now){buckets.set(key,{count:1,resetAt:now+60000});return true}if(entry.count>=12)return false;entry.count++;return true}
-function validMessages(value:unknown):value is ChatMessage[]{return Array.isArray(value)&&value.length>0&&value.length<=20&&value.every((m)=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'&&m.content.trim().length>0&&m.content.length<=8000)}
-async function openai(messages:ChatMessage[]){const key=process.env.OPENAI_API_KEY;if(!key)throw new Error('OpenAI is not configured on this deployment.');const model=process.env.OPENAI_MODEL||'gpt-4o-mini';const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:'You are Corleon AI, a helpful assistant in a private AI command center. Be accurate, clear, state uncertainty, and never claim to execute external actions.'},...messages],max_tokens:1200,temperature:.4}),signal:AbortSignal.timeout(25000)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===401?'OpenAI rejected the configured API key.':'OpenAI request failed ('+r.status+').');const text=d.choices?.[0]?.message?.content;if(typeof text!=='string'||!text.trim())throw new Error('OpenAI returned an empty response.');return{message:text,model:d.model||model}}
-async function anthropic(messages:ChatMessage[]){const key=process.env.ANTHROPIC_API_KEY;if(!key)throw new Error('Claude is not configured on this deployment.');const model=process.env.ANTHROPIC_MODEL||'claude-haiku-5-5';const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model,max_tokens:1200,system:'You are Corleon AI, a helpful assistant in a private AI command center. Be accurate, clear, state uncertainty, and never claim to execute external actions.',messages}),signal:AbortSignal.timeout(25000)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===401?'Claude rejected the configured API key.':'Claude request failed ('+r.status+').');const text=Array.isArray(d.content)?d.content.filter((p:{type?:string})=>p.type==='text').map((p:{text?:string})=>p.text||'').join('\n'):'';if(!text.trim())throw new Error('Claude returned an empty response.');return{message:text,model:d.model||model}}
-async function google(messages:ChatMessage[]){const key=process.env.GOOGLE_GENERATIVE_AI_API_KEY;if(!key)throw new Error('Gemini is not configured on this deployment.');const model=process.env.GOOGLE_MODEL||'gemini-3.8-flash';const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You are Corleon AI, a helpful assistant in a private AI command center. Be accurate, clear, state uncertainty, and never claim to execute external actions.'}]},contents,generationConfig:{maxOutputTokens:1200,temperature:.4}}),signal:AbortSignal.timeout(25000)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400||r.status===403?'Gemini rejected the configured key or model.':'Gemini request failed ('+r.status+').');const text=d.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text||'').join('\n');if(typeof text!=='string'||!text.trim())throw new Error('Gemini returned an empty response.');return{message:text,model}}
-export async function POST(req:NextRequest){if(!process.env.CORLEON_AI_ACCESS_TOKEN)return NextResponse.json({error:'AI access is disabled. Configure CORLEON_AI_ACCESS_TOKEN in Vercel.'},{status:503});if(!authorized(req))return NextResponse.json({error:'Unauthorized. Add your private workspace access token in Settings.'},{status:401});if(!rateAllowed(req))return NextResponse.json({error:'Rate limit reached. Wait a minute and try again.'},{status:429});
- try{const body:unknown=await req.json();if(!body||typeof body!=='object'||!('provider'in body)||!('messages'in body))return NextResponse.json({error:'Invalid request body.'},{status:400});const {provider,messages}=body as {provider:unknown;messages:unknown};if(!['openai','anthropic','google'].includes(String(provider))||!validMessages(messages))return NextResponse.json({error:'Choose a supported provider and provide up to 20 valid messages.'},{status:400});const result=provider==='openai'?await openai(messages):provider==='anthropic'?await anthropic(messages):await google(messages);return NextResponse.json(result,{headers:{'Cache-Control':'no-store'}})}
- catch(err){const message=err instanceof Error&&err.name==='TimeoutError'?'The AI provider timed out. Try again.':err instanceof Error?err.message:'AI request failed.';console.error('Corleon AI request failed:',err);return NextResponse.json({error:message},{status:/not configured/.test(message)?503:502})}}
+import { timingSafeEqual } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "../../../../auth";
+import { prisma } from "../../../../lib/prisma";
+import { checkAiRateLimit, RateLimitUnavailableError } from "../../../../lib/intelligence/rate-limit";
+import { retrieveKnowledgeContext } from "../../../../lib/intelligence/knowledge";
+import {
+  createProviderReply,
+  ProviderRequestError,
+  type IntelligenceMessage,
+} from "../../../../lib/intelligence/providers";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_MESSAGES = 20;
+const MAX_MESSAGE_LENGTH = 8_000;
+const MAX_BODY_BYTES = 200_000;
+
+function legacyAuthorized(request: NextRequest): boolean {
+  const expected = process.env.CORLEON_AI_ACCESS_TOKEN;
+  const provided = request.headers.get("x-corleon-access-token");
+  if (!expected || !provided) return false;
+
+  const expectedBytes = Buffer.from(expected);
+  const providedBytes = Buffer.from(provided);
+  return expectedBytes.length === providedBytes.length && timingSafeEqual(expectedBytes, providedBytes);
+}
+
+function validMessages(value: unknown): value is IntelligenceMessage[] {
+  return Array.isArray(value)
+    && value.length > 0
+    && value.length <= MAX_MESSAGES
+    && value.every((message) =>
+      message !== null
+      && typeof message === "object"
+      && ((message as IntelligenceMessage).role === "user" || (message as IntelligenceMessage).role === "assistant")
+      && typeof (message as IntelligenceMessage).content === "string"
+      && (message as IntelligenceMessage).content.trim().length > 0
+      && (message as IntelligenceMessage).content.length <= MAX_MESSAGE_LENGTH,
+    );
+}
+
+export async function POST(request: NextRequest) {
+  const session = process.env.AUTH_SECRET ? await auth() : null;
+  const userId = session?.user?.id;
+  const hasLegacyAccess = legacyAuthorized(request);
+
+  if (!userId && !hasLegacyAccess) {
+    return NextResponse.json({ error: "Sign in to access Corleon AI." }, { status: 401 });
+  }
+  const rateIdentity = userId
+    ? `user:${userId}`
+    : `ip:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"}`;
+  try {
+    const rate = await checkAiRateLimit(rateIdentity);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit reached. Wait a minute and try again." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(rate.retryAfterSeconds),
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+  } catch (error) {
+    if (error instanceof RateLimitUnavailableError) {
+      return NextResponse.json(
+        { error: "AI request protection is temporarily unavailable. Try again shortly." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    throw error;
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+  }
+
+  let body: unknown;
+  const reader = request.body?.getReader();
+  if (!reader) {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+
+  try {
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const { provider: requestedProvider, messages, conversationId } = body as {
+    provider?: unknown;
+    messages?: unknown;
+    conversationId?: unknown;
+  };
+  const provider = requestedProvider === "primary" ? "openai" : requestedProvider === "reasoning" ? "anthropic" : requestedProvider === "fast" ? "google" : requestedProvider;
+  if (
+    (provider !== "openai" && provider !== "anthropic" && provider !== "google")
+    || !validMessages(messages)
+    || (conversationId !== undefined && (typeof conversationId !== "string" || conversationId.length > 64))
+  ) {
+    return NextResponse.json(
+      { error: "Choose a supported provider and provide valid messages." },
+      { status: 400 },
+    );
+  }
+
+  let persistedConversationId: string | undefined;
+  let providerMessages = messages;
+
+  if (userId) {
+    if (messages.length !== 1 || messages[0].role !== "user") {
+      return NextResponse.json(
+        { error: "Authenticated conversations accept one new user message per request." },
+        { status: 400 },
+      );
+    }
+
+    try {
+      const conversation = conversationId
+        ? await prisma.aiConversation.findFirst({ where: { id: conversationId, userId } })
+        : await prisma.aiConversation.create({
+            data: {
+              userId,
+              provider,
+              title: messages[0].content.trim().replace(/\s+/g, " ").slice(0, 80) || "New conversation",
+            },
+          });
+
+      if (!conversation) {
+        return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+      }
+
+      persistedConversationId = conversation.id;
+      const previous = await prisma.aiMessage.findMany({
+        where: { conversationId: conversation.id },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: MAX_MESSAGES - 1,
+        select: { role: true, content: true },
+      });
+
+      await prisma.$transaction([
+        prisma.aiMessage.create({
+          data: { conversationId: conversation.id, role: "user", content: messages[0].content },
+        }),
+        prisma.aiConversation.update({
+          where: { id: conversation.id },
+          data: { provider, updatedAt: new Date() },
+        }),
+      ]);
+
+      providerMessages = [
+        ...previous.reverse().map((message) => ({
+          role: message.role as IntelligenceMessage["role"],
+          content: message.content,
+        })),
+        messages[0],
+      ].slice(-MAX_MESSAGES);
+    } catch {
+      return NextResponse.json({ error: "Conversation storage is temporarily unavailable." }, { status: 503 });
+    }
+  }
+
+  let knowledgeContext = "";
+  if (userId) {
+    try {
+      knowledgeContext = await retrieveKnowledgeContext(userId, messages[0].content);
+    } catch {
+      return NextResponse.json({ error: "Workspace knowledge is temporarily unavailable." }, { status: 503 });
+    }
+  }
+
+  const startedAt = Date.now();
+  try {
+    const result = await createProviderReply(provider, providerMessages, knowledgeContext);
+
+    if (userId && persistedConversationId) {
+      const latencyMs = Date.now() - startedAt;
+      await prisma.$transaction([
+        prisma.aiMessage.create({
+          data: { conversationId: persistedConversationId, role: "assistant", content: result.message },
+        }),
+        prisma.aiProviderUsage.create({
+          data: {
+            userId,
+            conversationId: persistedConversationId,
+            provider,
+            model: result.model,
+            status: "success",
+            latencyMs,
+          },
+        }),
+        prisma.aiConversation.update({
+          where: { id: persistedConversationId },
+          data: { model: result.model, updatedAt: new Date() },
+        }),
+      ]);
+    }
+
+    return NextResponse.json(
+      { message: result.message, model: "Configured model", ...(persistedConversationId ? { conversationId: persistedConversationId } : {}) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    if (userId) {
+      await prisma.aiProviderUsage.create({
+        data: {
+          userId,
+          conversationId: persistedConversationId,
+          provider,
+          status: "error",
+          latencyMs: Date.now() - startedAt,
+        },
+      }).catch(() => undefined);
+    }
+    if (error instanceof ProviderRequestError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json(
+      { error: "The AI request could not be completed. Try again shortly." },
+      { status: 502 },
+    );
+  }
+}

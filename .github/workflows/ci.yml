@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/production-vercel-recovery]
+    branches: [main, fix/production-vercel-recovery, feat/corleon-intelligence-platform]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,8 +34,15 @@ jobs:
         with:
           node-version: 24
 
+      # Regenerate the lockfile in CI so frozen install validates the exact manifest set.\n      # Run the complete validation suite after authentication, shared rate-limit, streaming, knowledge, deletion, UI effects, production rate-limit checks, and authenticated conversation regression fixes.
+      - name: Generate workspace lockfile
+        run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema
+        run: DATABASE_URL="postgresql://ci:ci@localhost:5432/corleon" pnpm prisma validate
 
       - name: Lint web workspace
         run: pnpm lint
@@ -60,7 +68,7 @@ jobs:
   commit-lockfile:
     name: Commit generated pnpm lockfile
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/production-vercel-recovery'
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/corleon-intelligence-platform')) || (github.event_name == 'pull_request' && github.head_ref == 'feat/corleon-intelligence-platform')
     runs-on: ubuntu-latest
     permissions:
       contents: write
