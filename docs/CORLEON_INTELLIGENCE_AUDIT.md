@@ -66,3 +66,8 @@ The package manifest now includes Auth.js and related packages, but `pnpm-lock.y
 ## Shared rate limiting increment (2026-12-18)
 
 The AI chat route now supports an atomic Upstash Redis rate limiter via the REST API. It uses a Lua EVAL operation, hashed identity keys, a 12-request/60-second window, and fails closed if a partially configured or unavailable shared store is selected. A bounded process-local fallback is retained only when neither Upstash variable is configured, primarily for local development. Preview/production still need the operator to provision and configure Upstash credentials. Streaming/cancellation and organization-level AI authorization remain open work.
+
+
+## Streaming increment (2026-12-18)
+
+The authenticated AI workspace now uses a new SSE route for streamed text deltas with request cancellation propagated to provider fetches. OpenAI Responses, Anthropic Messages, and Google Gemini streaming endpoints are supported through a normalized adapter. Completed assistant responses and available usage metadata are persisted. The legacy shared-token JSON endpoint remains for compatibility. Real provider streaming and client-disconnect behavior still require preview end-to-end tests; Vercel build-rate-limit failures have prevented a preview deployment so far.
