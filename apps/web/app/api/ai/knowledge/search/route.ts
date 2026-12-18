@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "../../../../../../auth";
-import { retrieveKnowledgeContext } from "../../../../../../lib/intelligence/knowledge";
+import { auth } from "../../../../../auth";
+import { retrieveKnowledgeContext } from "../../../../../lib/intelligence/knowledge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
