@@ -2,7 +2,7 @@
 
 Date: 2026-12-18
 Branch: `feat/corleon-intelligence-platform`
-Audited head: `642dc113f4e2c340513ec1ec5e177ceb0b00f4b4`
+Audited head: `da53e2156c21abc45db8c1cd0ad31b6f3fbf09ee`
 Base: `main` at `a5c81fb65e5669e272135d2b239be6a3cc8b54d4`
 
 ## Repository baseline
@@ -40,3 +40,15 @@ Those capabilities require a deliberate identity/session implementation, a verif
 4. Add streaming, cancellation, retry, and persistence with end-to-end tests.
 5. Add file ingestion, retrieval, source citations, tool permissions, approvals, and agent sessions in separate reviewed increments.
 6. Make CI validate feature branches and require the full validation suite before merge.
+
+
+## Phase 2 persistence groundwork (2026-12-18)
+
+The branch now adds Auth.js Prisma-adapter storage primitives and durable AI persistence models in `prisma/schema.prisma`:
+
+- `Account`, `Session`, and `VerificationToken` tables plus `User.emailVerified` and `User.image`.
+- `AiConversation`, `AiMessage`, and `AiProviderUsage` with user ownership and optional organization association.
+- PostgreSQL migration `20261218190000_add_intelligence_auth_persistence` and `migration_lock.toml`.
+- Operational/release gates in `docs/AI_AUTH_PERSISTENCE_ROADMAP.md`.
+
+This is schema groundwork only. Auth.js dependencies/configuration, Google and verified email sign-in, session enforcement, organization membership authorization, durable chat handlers, and integration tests are not yet implemented. The migration has not been executed. No CI run has been observed for the latest branch head, so schema validity, migration application, tests, lint, typecheck, and build remain unverified. The existing shared-token route is intentionally unchanged until a complete authenticated replacement is ready.
