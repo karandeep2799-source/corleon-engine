@@ -5,7 +5,7 @@ import {
   ProviderRequestError,
   type IntelligenceMessage,
   type IntelligenceProvider,
-} from "@/lib/intelligence/providers";
+} from "../../../../lib/intelligence/providers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
