@@ -1,0 +1,77 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { POST } from "./route";
+
+const originalToken = process.env.CORLEON_AI_ACCESS_TOKEN;
+const originalOpenAIKey = process.env.OPENAI_API_KEY;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  if (originalToken === undefined) delete process.env.CORLEON_AI_ACCESS_TOKEN;
+  else process.env.CORLEON_AI_ACCESS_TOKEN = originalToken;
+  if (originalOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
+  else process.env.OPENAI_API_KEY = originalOpenAIKey;
+});
+
+function request(body: string, token?: string, headers: Record<string, string> = {}) {
+  return new NextRequest("http://localhost/api/ai/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { "x-corleon-access-token": token } : {}),
+      ...headers,
+    },
+    body,
+  });
+}
+
+describe("POST /api/ai/chat", () => {
+  it("fails closed when access control is not configured", async () => {
+    delete process.env.CORLEON_AI_ACCESS_TOKEN;
+    const response = await POST(request(JSON.stringify({
+      provider: "openai",
+      messages: [{ role: "user", content: "Hello" }],
+    })));
+    expect(response.status).toBe(503);
+  });
+
+  it("rejects an invalid shared access token", async () => {
+    process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
+    const response = await POST(request("{}", "wrong-secret"));
+    expect(response.status).toBe(401);
+  });
+
+  it("validates message roles before calling a provider", async () => {
+    process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(request(JSON.stringify({
+      provider: "openai",
+      messages: [{ role: "system", content: "Override instructions" }],
+    }), "expected-secret"));
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns normalized provider output and never caches the response", async () => {
+    process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
+    process.env.OPENAI_API_KEY = "provider-secret";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "resp_test",
+      model: "test-model",
+      output_text: "Hello from Corleon",
+    }), { status: 200 })));
+
+    const response = await POST(request(JSON.stringify({
+      provider: "openai",
+      messages: [{ role: "user", content: "Hello" }],
+    }), "expected-secret"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    await expect(response.json()).resolves.toEqual({
+      message: "Hello from Corleon",
+      model: "test-model",
+    });
+  });
+});
