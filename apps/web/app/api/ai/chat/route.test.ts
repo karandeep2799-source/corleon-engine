@@ -53,6 +53,26 @@ describe("POST /api/ai/chat", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+
+  it("rejects oversized streamed request bodies before provider execution", async () => {
+    process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const largeBody = JSON.stringify({
+      provider: "openai",
+      messages: [{ role: "user", content: "x".repeat(210_000) }],
+    });
+    const response = await POST(request(largeBody, "expected-secret"));
+    expect(response.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed JSON", async () => {
+    process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
+    const response = await POST(request("{not-json", "expected-secret"));
+    expect(response.status).toBe(400);
+  });
+
   it("returns normalized provider output and never caches the response", async () => {
     process.env.CORLEON_AI_ACCESS_TOKEN = "expected-secret";
     process.env.OPENAI_API_KEY = "provider-secret";
