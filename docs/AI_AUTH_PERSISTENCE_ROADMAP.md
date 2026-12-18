@@ -72,3 +72,12 @@ The dependency manifests now include Auth.js and adapter dependencies. The pinne
 Before enabling sign-in on a preview deployment, run Prisma validation and migration-diff checks, install from the regenerated frozen lockfile, and execute lint, typecheck, tests, and build. Then test Google OAuth, email-link verification, session expiry/revocation, conversation ownership, cross-user 404 behavior, deletion cascades, provider failures, and concurrent messages against a disposable PostgreSQL database.
 
 The legacy token is intentionally retained during this transition. Remove it only after all clients have migrated to authenticated sessions and the replacement rate limiter is shared across instances.
+
+
+## Shared rate limiting increment
+
+The AI chat route now calls a shared rate-limit module. When both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured, it runs one atomic Redis Lua script through the Upstash REST API. The key is a SHA-256 hash of the authenticated user ID or legacy client IP, avoiding raw identifiers in Redis key names. The limit is 12 requests per 60-second window.
+
+If neither credential is configured, the bounded in-memory limiter remains available for local development. A partial configuration or an unavailable shared store fails closed with HTTP 503; the route does not silently fall back to per-instance limits when a shared store was explicitly configured.
+
+Production and preview environments should set both Upstash values before enabling public multi-user use. The shared store is not provisioned or connected by this code change.
