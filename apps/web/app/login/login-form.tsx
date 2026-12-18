@@ -26,13 +26,13 @@ export default function LoginForm({ googleEnabled, emailEnabled }: { googleEnabl
 
   return (
     <div className="login-actions">
-      {googleEnabled && <button className="login-provider" onClick={() => void signIn("google", { callbackUrl: "/" })}>Continue with Google</button>}
+      {googleEnabled && <button className="login-provider" onClick={() => void signIn("google", { callbackUrl: "/" })}>Continue with secure sign-in</button>}
       {emailEnabled && <form onSubmit={submitEmail} className="login-email-form">
         <label htmlFor="login-email">Email address</label>
         <input id="login-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
         <button className="login-provider primary" type="submit" disabled={busy || !email.trim()}>{busy ? "Sending link…" : "Continue with email"}</button>
       </form>}
-      {!googleEnabled && !emailEnabled && <p className="login-unavailable">Sign-in providers are not configured yet. Ask the workspace administrator to configure Google OAuth or the verified email provider.</p>}
+      {!googleEnabled && !emailEnabled && <p className="login-unavailable">Sign-in is not configured yet. Ask the workspace administrator to enable a verified sign-in method.</p>}
       {message && <p className="login-message" role="status">{message}</p>}
       <style>{`
         .login-actions{display:grid;gap:16px;margin-top:28px}.login-provider{width:100%;min-height:46px;border:1px solid rgba(163,177,211,.2);border-radius:11px;background:#171f33;color:#f4f6ff;font-weight:600;font-size:13px}
