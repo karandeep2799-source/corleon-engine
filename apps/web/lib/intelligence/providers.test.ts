@@ -28,7 +28,7 @@ describe("createProviderReply", () => {
     process.env.OPENAI_API_KEY = "secret-test-key";
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       model: "test-model",
-      choices: [{ message: { content: "Hello from Corleon" } }],
+      output_text: "Hello from Corleon",
     }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -36,6 +36,10 @@ describe("createProviderReply", () => {
     expect(result).toEqual({ message: "Hello from Corleon", model: "test-model" });
     const requestInit = fetchMock.mock.calls[0][1] as RequestInit;
     expect(new Headers(requestInit.headers).get("authorization")).toBe("Bearer secret-test-key");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.openai.com/v1/responses");
+    const requestBody = JSON.parse(String(requestInit.body));
+    expect(requestBody.store).toBe(false);
+    expect(requestBody.instructions).toContain("Corleon AI");
     expect(JSON.stringify(result)).not.toContain("secret-test-key");
   });
 
@@ -48,7 +52,7 @@ describe("createProviderReply", () => {
 
   it("rejects malformed provider payloads", async () => {
     process.env.OPENAI_API_KEY = "secret-test-key";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [] }), { status: 200 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ output: [] }), { status: 200 })));
     await expect(createProviderReply("openai", [{ role: "user", content: "Hello" }]))
       .rejects.toBeInstanceOf(ProviderRequestError);
   });
