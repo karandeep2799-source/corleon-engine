@@ -1,0 +1,43 @@
+name: Generate dependency lockfile
+
+on:
+  push:
+    branches: [feat/corleon-intelligence-platform]
+    paths:
+      - 'apps/web/package.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/generate-lockfile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lockfile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          version: 12.4.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Resolve dependencies and generate lockfile
+        run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v6
+        with:
+          name: corleon-auth-pnpm-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 7
