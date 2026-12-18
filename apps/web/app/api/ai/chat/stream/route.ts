@@ -21,7 +21,7 @@ const MAX_MESSAGE_LENGTH = 8_000;
 const MAX_CONTEXT_MESSAGES = 20;
 
 function isProvider(value: unknown): value is IntelligenceProvider {
-  return value === "openai" || value === "anthropic" || value === "google";
+  return value === "primary" || value === "reasoning" || value === "fast" || value === "openai" || value === "anthropic" || value === "google";
 }
 
 function isSingleUserMessage(value: unknown): value is [IntelligenceMessage] {
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { provider, messages, conversationId } = body as {
+  const { provider: requestedProvider, messages, conversationId } = body as {
     provider?: unknown;
     messages?: unknown;
     conversationId?: unknown;
