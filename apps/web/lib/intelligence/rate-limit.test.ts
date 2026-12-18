@@ -6,6 +6,7 @@ import {
 
 const originalUrl = process.env.UPSTASH_REDIS_REST_URL;
 const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+const originalNodeEnv = process.env.NODE_ENV;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,6 +14,8 @@ afterEach(() => {
   else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
   if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
   else process.env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = originalNodeEnv;
 });
 
 describe("AI rate limiting", () => {
@@ -51,7 +54,15 @@ describe("AI rate limiting", () => {
     await expect(checkAiRateLimit("user:redis-down")).rejects.toBeInstanceOf(RateLimitUnavailableError);
   });
 
-  it("keeps a bounded local fallback when no shared store is configured", async () => {
+  it("fails closed in production when no shared store is configured", async () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    await expect(checkAiRateLimit("user:production-no-redis")).rejects.toBeInstanceOf(RateLimitUnavailableError);
+  });
+
+  it("keeps a bounded local fallback outside production when no shared store is configured", async () => {
+    process.env.NODE_ENV = "test";
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     const identity = `test-user-${Date.now()}-${Math.random()}`;
