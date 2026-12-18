@@ -63,7 +63,7 @@ function validMessages(value: unknown): value is IntelligenceMessage[] {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
+  const session = process.env.AUTH_SECRET ? await auth() : null;
   const userId = session?.user?.id;
   const hasLegacyAccess = legacyAuthorized(request);
 
