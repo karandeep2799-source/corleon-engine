@@ -35,7 +35,7 @@ function rateAllowed(request: NextRequest): boolean {
       for (const [candidate, bucket] of buckets) {
         if (bucket.resetAt <= now) buckets.delete(candidate);
       }
-      if (buckets.size >= 10_000) buckets.clear();
+      if (buckets.size >= 10_000) return false;
     }
     buckets.set(key, { count: 1, resetAt: now + 60_000 });
     return true;
@@ -68,7 +68,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   if (!rateAllowed(request)) {
-    return NextResponse.json({ error: "Rate limit reached. Wait a minute and try again." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Rate limit reached. Wait a minute and try again." },
+      { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } },
+    );
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
