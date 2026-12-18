@@ -34,7 +34,8 @@ describe("createProviderReply", () => {
 
     const result = await createProviderReply("openai", [{ role: "user", content: "Hello" }]);
     expect(result).toEqual({ message: "Hello from Corleon", model: "test-model" });
-    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer secret-test-key");
+    const requestInit = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(requestInit.headers).get("authorization")).toBe("Bearer secret-test-key");
     expect(JSON.stringify(result)).not.toContain("secret-test-key");
   });
 
@@ -63,7 +64,8 @@ describe("createProviderReply", () => {
       { role: "user", content: "Question" },
       { role: "assistant", content: "Previous answer" },
     ]);
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const requestInit = fetchMock.mock.calls[0][1] as RequestInit;
+    const body = JSON.parse(String(requestInit.body));
     expect(body.contents[1].role).toBe("model");
   });
 });
