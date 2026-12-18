@@ -52,3 +52,12 @@ The branch now adds Auth.js Prisma-adapter storage primitives and durable AI per
 - Operational/release gates in `docs/AI_AUTH_PERSISTENCE_ROADMAP.md`.
 
 This is schema groundwork only. Auth.js dependencies/configuration, Google and verified email sign-in, session enforcement, organization membership authorization, durable chat handlers, and integration tests are not yet implemented. The migration has not been executed. No CI run has been observed for the latest branch head, so schema validity, migration application, tests, lint, typecheck, and build remain unverified. The existing shared-token route is intentionally unchanged until a complete authenticated replacement is ready.
+
+
+## Auth.js and durable chat increment (2026-12-18)
+
+The branch now contains an initial Auth.js v5 integration using the official Prisma adapter, database-backed sessions, optional Google OAuth, and optional passwordless email sign-in. It includes a login page, auth route handlers, a Prisma singleton, and session typing. The AI chat route accepts authenticated sessions and persists per-user conversations, messages, and provider usage. Conversation list/detail/delete endpoints apply user ownership filters to every query.
+
+A temporary legacy shared-token path remains for compatibility; it is not multi-tenant authentication and does not persist user-owned conversations. Authenticated requests do not accept browser-supplied user or organization IDs. Organization-level access has not yet been exposed in the AI UI/API.
+
+The package manifest now includes Auth.js and related packages, but `pnpm-lock.yaml` has not yet been regenerated. A dedicated lockfile-generation workflow was added, but no run/artifact has been observed. CI and deployment are therefore blocked/unverified until the lockfile is generated and the full validation suite passes. No production migration or deployment has occurred.
