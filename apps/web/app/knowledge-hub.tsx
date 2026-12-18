@@ -32,7 +32,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
     const nextSources = sourceData.sources as KnowledgeSource[];
     setSources(nextSources);
     setDocuments(documentData.documents as KnowledgeDocument[]);
-    setSelectedSource((current) => current || nextSources[0]?.id || "");
+    setSelectedSource((current) => nextSources.some((source) => source.id === current) ? current : nextSources[0]?.id || "");
   }, []);
 
   useEffect(() => {
@@ -90,6 +90,42 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
     }
   }
 
+  async function deleteSource(sourceId: string) {
+    if (!window.confirm("Delete this source and all of its documents?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/ai/knowledge/sources/${sourceId}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Source deletion failed.");
+      }
+      setNotice("Source and its indexed documents were deleted.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Source deletion failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteDocument(documentId: string) {
+    if (!window.confirm("Delete this indexed document?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/ai/knowledge/documents/${documentId}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Document deletion failed.");
+      }
+      setNotice("Document and its indexed chunks were deleted.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Document deletion failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function searchKnowledge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!query.trim() || busy) return;
@@ -126,7 +162,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
             <button className="send-button" disabled={busy || !sourceTitle.trim()}>Create source</button>
           </form>
           <div className="knowledge-source-list">
-            {sources.map((source) => <button key={source.id} className={selectedSource === source.id ? "knowledge-source active" : "knowledge-source"} onClick={() => setSelectedSource(source.id)}><span>{source.title}</span><small>{source._count.documents} docs</small></button>)}
+            {sources.map((source) => <div className="knowledge-source-row" key={source.id}><button className={selectedSource === source.id ? "knowledge-source active" : "knowledge-source"} onClick={() => setSelectedSource(source.id)}><span>{source.title}</span><small>{source._count.documents} docs</small></button><button className="knowledge-delete" disabled={busy} onClick={() => void deleteSource(source.id)}>Delete</button></div>)}
             {sources.length === 0 && <p className="muted-copy">No sources yet. Create one to begin.</p>}
           </div>
         </article>
@@ -150,7 +186,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
       <article className="settings-card">
         <h3>Indexed documents</h3>
         <div className="knowledge-doc-list">
-          {documents.map((document) => <div className="knowledge-doc" key={document.id}><span><b>{document.title}</b><small>{sources.find((source) => source.id === document.sourceId)?.title || "Source"} · {document.mimeType}</small></span><small>{document._count.chunks} chunks</small></div>)}
+          {documents.map((document) => <div className="knowledge-doc" key={document.id}><span><b>{document.title}</b><small>{sources.find((source) => source.id === document.sourceId)?.title || "Source"} · {document.mimeType}</small></span><small>{document._count.chunks} chunks</small><button className="knowledge-delete" disabled={busy} onClick={() => void deleteDocument(document.id)}>Delete</button></div>)}
           {documents.length === 0 && <p className="muted-copy">Indexed documents will appear here.</p>}
         </div>
       </article>
@@ -161,7 +197,7 @@ export default function KnowledgeHub({ authenticated }: { authenticated: boolean
         .knowledge-form input,.knowledge-form select,.knowledge-form textarea,.knowledge-search-form input{width:100%;border:1px solid rgba(163,177,211,.2);border-radius:10px;background:#0b1120;color:#f4f6ff;padding:11px;font:inherit}
         .knowledge-form textarea{resize:vertical;line-height:1.6}.knowledge-form-footer,.knowledge-search-form{display:flex;align-items:center;gap:12px;justify-content:space-between}.knowledge-form-footer small{color:var(--muted,#9ba7c0);font-size:10px}
         .knowledge-source-list,.knowledge-doc-list{display:grid;gap:8px;margin-top:18px}.knowledge-source,.knowledge-doc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(163,177,211,.14);border-radius:10px;background:#0b1120;color:#f4f6ff;text-align:left}
-        .knowledge-source.active{border-color:#9175ff;background:#6c52d31a}.knowledge-source small,.knowledge-doc small{color:var(--muted,#9ba7c0);font-size:10px}
+        .knowledge-source.active{border-color:#9175ff;background:#6c52d31a}.knowledge-source-row{display:flex;align-items:center;gap:8px}.knowledge-source-row .knowledge-source{flex:1}.knowledge-delete{border:1px solid rgba(163,177,211,.18);border-radius:8px;background:transparent;color:#c7a5a5;padding:7px 9px;font-size:10px}.knowledge-delete:disabled{opacity:.5}.knowledge-source small,.knowledge-doc small{color:var(--muted,#9ba7c0);font-size:10px}
         .knowledge-doc span{display:grid;gap:4px}.knowledge-search-form{margin-top:16px}.knowledge-search-form input{flex:1}.knowledge-results{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;margin-top:14px;padding:14px;border-radius:10px;background:#0b1120;color:#c5d0e7;font-size:11px;line-height:1.6}
         .knowledge-notice{padding:12px;border:1px solid #3b8065;border-radius:10px;color:#9fe0bd;font-size:12px}
         @media(max-width:900px){.knowledge-grid{grid-template-columns:1fr}}
