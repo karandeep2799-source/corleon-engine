@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "../../../../../../auth";
-import { prisma } from "../../../../../../lib/prisma";
-import { chunkKnowledgeText } from "../../../../../../lib/intelligence/knowledge";
+import { auth } from "../../../../../auth";
+import { prisma } from "../../../../../lib/prisma";
+import { chunkKnowledgeText } from "../../../../../lib/intelligence/knowledge";
+import { readBoundedJson, RequestBodyError } from "../../../../../lib/http/read-bounded-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,9 +43,10 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    body = await readBoundedJson(request, 120_000);
+  } catch (error) {
+    const status = error instanceof RequestBodyError ? error.status : 400;
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid JSON request body." }, { status });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
