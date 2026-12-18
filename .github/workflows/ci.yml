@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: 24
 
-      # Regenerate the lockfile in CI so frozen install validates the exact manifest set.\n      # Run the complete validation suite after authentication, shared rate-limit, and streaming changes.
+      # Regenerate the lockfile in CI so frozen install validates the exact manifest set.\n      # Run the complete validation suite after authentication, shared rate-limit, streaming, and knowledge changes.
       - name: Generate workspace lockfile
         run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
 
