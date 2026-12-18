@@ -85,7 +85,7 @@ describe("POST /api/ai/chat", () => {
     process.env.OPENAI_API_KEY = "provider-secret";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
       id: "resp_test",
-      model: "Configured model",
+      model: "test-model",
       output_text: "Hello from Corleon",
     }), { status: 200 })));
 
@@ -98,7 +98,7 @@ describe("POST /api/ai/chat", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     await expect(response.json()).resolves.toEqual({
       message: "Hello from Corleon",
-      model: "test-model",
+      model: "Configured model",
     });
   });
 });
