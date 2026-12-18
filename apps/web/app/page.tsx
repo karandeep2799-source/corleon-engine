@@ -30,8 +30,7 @@ export default function Home(){
  const payload={provider,messages:authenticated?[{role:'user',content:text}]:next.slice(-20).map(({role,content})=>({role,content})),...(authenticated&&conversationId?{conversationId}:{})};
  if(authenticated){
   const response=await fetch('/api/ai/chat/stream',{method:'POST',headers,body:JSON.stringify(payload)});
-  const errorData=await response.clone().json().catch(()=>({}));
-  if(!response.ok)throw new Error(errorData.error||'AI request failed.');
+  if(!response.ok){const errorData=await response.json().catch(()=>({}));throw new Error(errorData.error||'AI request failed.')}
   if(!response.body)throw new Error('Streaming is unavailable in this browser.');
   const assistantId=crypto.randomUUID();
   setMessages(current=>[...current,{role:'assistant',content:'',id:assistantId}]);
