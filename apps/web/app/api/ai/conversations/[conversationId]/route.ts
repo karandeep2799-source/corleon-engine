@@ -19,8 +19,6 @@ export async function GET(_request: Request, context: RouteContext) {
       select: {
         id: true,
         title: true,
-        provider: true,
-        model: true,
         createdAt: true,
         updatedAt: true,
         messages: {
