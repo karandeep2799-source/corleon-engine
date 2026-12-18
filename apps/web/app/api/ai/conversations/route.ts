@@ -18,8 +18,6 @@ export async function GET() {
       select: {
         id: true,
         title: true,
-        provider: true,
-        model: true,
         createdAt: true,
         updatedAt: true,
         _count: { select: { messages: true } },
