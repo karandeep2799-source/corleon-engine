@@ -1,0 +1,34 @@
+# Template only. Review cluster compatibility, RBAC and licensing before applying.
+# Use this CSI-based path on supported clusters where image volumes are unavailable.
+apiVersion: dynatrace.com/v1beta5
+kind: DynaKube
+metadata:
+  name: dynakube
+  namespace: dynatrace
+  annotations:
+    feature.dynatrace.com/injection-readonly-volume: 'true'
+spec:
+  # Replace with the Dynatrace environment URL, including /api.
+  apiUrl: https://ENVIRONMENTID.live.dynatrace.com/api
+  metadataEnrichment:
+    enabled: true
+  oneAgent:
+    cloudNativeFullStack:
+      tolerations:
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/master
+          operator: Exists
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/control-plane
+          operator: Exists
+  activeGate:
+    capabilities:
+      - routing
+      - kubernetes-monitoring
+    resources:
+      requests:
+        cpu: 500m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1536Mi
