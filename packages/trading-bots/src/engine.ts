@@ -16,7 +16,7 @@ export async function runBotOnce(runtime: BotRuntime, symbol: string): Promise<B
   if (!decision.allowed) return { botId: runtime.botId, symbol, signal, order: null, riskRejection: decision.reason };
   try {
     const result = await runtime.execution.submitOrder(order);
-    if (runtime.riskStore) await runtime.riskStore.recordOrderResult({ clientOrderId: order.clientOrderId, accepted: result.accepted, orderId: result.orderId, status: result.status, message: result.message });
+    if (runtime.riskStore) await runtime.riskStore.recordOrderResult({ clientOrderId: order.clientOrderId, accepted: result.accepted, orderId: result.orderId, protectiveOrderId: result.protectiveOrderId, status: result.status, message: result.message });
     return { botId: runtime.botId, symbol, signal, order: result };
   } catch (error) {
     if (runtime.riskStore) {
