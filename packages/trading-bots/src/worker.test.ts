@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TradingBotSupervisor } from "./worker.js";
-import type { BotRuntime } from "./engine.js";
-import type { TradingRiskStore } from "./types.js";
+import { TradingBotSupervisor } from "./worker.ts";
+import type { BotRuntime } from "./engine.ts";
+import type { TradingRiskStore } from "./types.ts";
 
 function fixture(reconcile: () => Promise<any>) {
   let marketReads = 0;
