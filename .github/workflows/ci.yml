@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/production-vercel-recovery, feat/corleon-intelligence-platform]
+    branches: [main, fix/production-vercel-recovery, feat/corleon-intelligence-platform, feat/trading-execution-and-risk-persistence]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -68,7 +68,7 @@ jobs:
   commit-lockfile:
     name: Commit generated pnpm lockfile
     needs: validate
-    if: (github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/corleon-intelligence-platform')) || (github.event_name == 'pull_request' && github.head_ref == 'feat/corleon-intelligence-platform')
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/fix/production-vercel-recovery' || github.ref == 'refs/heads/feat/corleon-intelligence-platform' || github.ref == 'refs/heads/feat/trading-execution-and-risk-persistence')) || (github.event_name == 'pull_request' && (github.head_ref == 'feat/corleon-intelligence-platform' || github.head_ref == 'feat/trading-execution-and-risk-persistence'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
