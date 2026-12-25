@@ -115,6 +115,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
 
     const filledSize = Number(entryStatus.filled.totalSz);
     let stopMessage = "No stop-loss requested.";
+    let protectiveOrderId: string | undefined;
     if (order.stopLossPrice !== undefined) {
       if (!Number.isFinite(order.stopLossPrice) || order.stopLossPrice <= 0) throw new Error("Stop-loss trigger price must be positive and finite.");
       if (order.side === "buy" && order.stopLossPrice >= order.referencePrice) throw new Error("A buy-side stop-loss must be below the entry reference price.");
@@ -141,6 +142,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
         if (stopResponse.status !== "ok" || !stopStatus || stopStatus.error || !stopStatus.resting) {
           throw new Error(stopStatus?.error ?? "Stop-loss order was not confirmed resting at the venue.");
         }
+        protectiveOrderId = String(stopStatus.resting.oid);
         stopMessage = `Protective stop-loss registered (venue order ${stopStatus.resting.oid}).`;
       } catch (stopError) {
         // Never knowingly leave a newly opened position unprotected. Attempt
