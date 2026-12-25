@@ -77,3 +77,15 @@ test("rejects trading when the durable kill switch is enabled", () => {
   assert.equal(decision.allowed, false);
   if (!decision.allowed) assert.match(decision.reason, /halted/);
 });
+
+test("reserves pending order slots against the open-position limit", () => {
+  const decision = evaluateOrder({
+    signal,
+    order,
+    limits: { ...limits, maxOpenPositions: 1 },
+    account: { ...account, reservedOpenOrders: 1 },
+    now,
+  });
+  assert.equal(decision.allowed, false);
+  if (!decision.allowed) assert.match(decision.reason, /Maximum open-position count/);
+});
