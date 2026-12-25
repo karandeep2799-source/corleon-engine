@@ -4,6 +4,7 @@ CREATE TABLE "TradingRiskAccount" (
     "openPositions" INTEGER NOT NULL DEFAULT 0,
     "currentPositionNotional" DECIMAL(30,10) NOT NULL DEFAULT 0,
     "reservedOrderNotional" DECIMAL(30,10) NOT NULL DEFAULT 0,
+    "reservedOpenOrders" INTEGER NOT NULL DEFAULT 0,
     "realizedPnlToday" DECIMAL(30,10) NOT NULL DEFAULT 0,
     "tradingHalted" BOOLEAN NOT NULL DEFAULT false,
     "updatedAt" TIMESTAMP(3) NOT NULL,
