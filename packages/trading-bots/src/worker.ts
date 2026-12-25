@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { runBotOnce } from "./engine.js";
-import type { BotRuntime, BotRunResult } from "./engine.js";
-import type { AccountRiskState } from "./types.js";
+import { runBotOnce } from "./engine.ts";
+import type { BotRuntime, BotRunResult } from "./engine.ts";
+import type { AccountRiskState } from "./types.ts";
 
 export interface ReconciledOrder {
   clientOrderId: string;
