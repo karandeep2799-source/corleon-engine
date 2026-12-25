@@ -72,12 +72,10 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
   }
 
   async submitOrder(order: OrderRequest): Promise<OrderResult> {
-    if (order.mode === "live" && (this.config.testnet ?? true)) {
-      throw new Error("Live order mode cannot be sent to Hyperliquid testnet.");
-    }
-    if (order.mode === "live" && this.config.allowLiveTrading !== true) {
-      throw new Error("Live trading is not explicitly enabled for this adapter.");
-    }
+    if (order.mode === "paper") throw new Error("Paper orders must use PaperExecutionAdapter; refusing to submit them to an exchange.");
+    if (order.mode === "testnet" && (this.config.testnet ?? true) !== true) throw new Error("Testnet order mode requires a testnet transport.");
+    if (order.mode === "live" && (this.config.testnet ?? true) !== false) throw new Error("Live order mode requires a mainnet transport.");
+    if (order.mode === "live" && this.config.allowLiveTrading !== true) throw new Error("Live trading is not explicitly enabled for this adapter.");
     if (!order.clientOrderId || order.clientOrderId.length > 200) throw new Error("A valid clientOrderId is required.");
     if (!Number.isFinite(order.quantity) || order.quantity <= 0) throw new Error("Order quantity must be positive.");
     if (!Number.isFinite(order.referencePrice) || order.referencePrice <= 0) throw new Error("Reference price must be positive.");
@@ -108,7 +106,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
 
     const status = response.response?.data?.statuses?.[0];
     if (response.status !== "ok" || !status) {
-      return { accepted: false, status: "rejected", message: "Hyperliquid returned an unrecognized order response; reconcile by client order ID before retrying." };
+      throw new Error("Hyperliquid returned an ambiguous order response; reconcile by client order ID before retrying.");
     }
     if (status.error) {
       return { accepted: false, status: "rejected", message: status.error };
