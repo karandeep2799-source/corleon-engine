@@ -38,7 +38,7 @@ function formatPrice(value: number, szDecimals: number, side: "buy" | "sell"): s
   const factor = 10 ** maxDecimals;
   const rounded = (side === "buy" ? Math.floor(significant * factor) : Math.ceil(significant * factor)) / factor;
   if (!Number.isFinite(rounded) || rounded <= 0) throw new Error("Order price is invalid after venue precision rounding.");
-  return rounded.toFixed(maxDecimals).replace(/(?:\.0+|(?<=\.[0-9]*?)0+)$/, "").replace(/\.$/, "");
+  return rounded.toFixed(maxDecimals).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
 }
 
 export class HyperliquidExecutionAdapter implements ExecutionAdapter {
