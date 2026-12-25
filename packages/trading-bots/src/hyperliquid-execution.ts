@@ -89,9 +89,8 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
     const limitPrice = order.referencePrice * (order.side === "buy" ? 1 + slippage : 1 - slippage);
     const price = formatPrice(limitPrice, instrument.szDecimals, order.side);
 
-    // IOC bounds execution price. Do not retry: a network timeout can occur
-    // after the venue accepted the order, so reconcile by cloid first.
-    const response = await this.exchange.order({
+    // IOC bounds entry execution price. Do not retry: a timeout may happen after acceptance.
+    const entryResponse = await this.exchange.order({
       orders: [{
         a: asset,
         b: order.side === "buy",
@@ -104,21 +103,80 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
       grouping: "na",
     }) as ExchangeResponse;
 
-    const status = response.response?.data?.statuses?.[0];
-    if (response.status !== "ok" || !status) {
-      throw new Error("Hyperliquid returned an ambiguous order response; reconcile by client order ID before retrying.");
+    const entryStatus = entryResponse.response?.data?.statuses?.[0];
+    if (entryResponse.status !== "ok" || !entryStatus) {
+      throw new Error("Hyperliquid returned an ambiguous entry response; reconcile by client order ID before retrying.");
     }
-    if (status.error) {
-      return { accepted: false, status: "rejected", message: status.error };
+    if (entryStatus.error) return { accepted: false, status: "rejected", message: entryStatus.error };
+    if (!entryStatus.filled || Number(entryStatus.filled.totalSz) <= 0) {
+      if (entryStatus.resting) throw new Error("IOC entry unexpectedly rested; reconcile and cancel manually before retrying.");
+      return { accepted: false, status: "rejected", message: "IOC entry was not filled." };
     }
-    const orderId = status.resting?.oid ?? undefined;
-    if (status.filled) {
-      return { accepted: true, orderId: orderId ? String(orderId) : undefined, status: "accepted", message: `IOC order filled ${status.filled.totalSz} at average ${status.filled.avgPx}.` };
+
+    const filledSize = Number(entryStatus.filled.totalSz);
+    let stopMessage = "No stop-loss requested.";
+    if (order.stopLossPrice !== undefined) {
+      if (!Number.isFinite(order.stopLossPrice) || order.stopLossPrice <= 0) throw new Error("Stop-loss trigger price must be positive and finite.");
+      if (order.side === "buy" && order.stopLossPrice >= order.referencePrice) throw new Error("A buy-side stop-loss must be below the entry reference price.");
+      if (order.side === "sell" && order.stopLossPrice <= order.referencePrice) throw new Error("A sell-side stop-loss must be above the entry reference price.");
+
+      const closeSide = order.side === "buy" ? "sell" : "buy";
+      const triggerPrice = formatPrice(order.stopLossPrice, instrument.szDecimals, closeSide);
+      const stopExecutionBound = order.stopLossPrice * (closeSide === "sell" ? 0.9 : 1.1);
+      const stopLimitPrice = formatPrice(stopExecutionBound, instrument.szDecimals, closeSide);
+      try {
+        const stopResponse = await this.exchange.order({
+          orders: [{
+            a: asset,
+            b: closeSide === "buy",
+            p: stopLimitPrice,
+            s: decimalFloor(filledSize, instrument.szDecimals),
+            r: true,
+            t: { trigger: { isMarket: true, triggerPx: triggerPrice, tpsl: "sl" } },
+            c: toCloid(`${order.clientOrderId}:stop-loss`),
+          }],
+          grouping: "na",
+        }) as ExchangeResponse;
+        const stopStatus = stopResponse.response?.data?.statuses?.[0];
+        if (stopResponse.status !== "ok" || !stopStatus || stopStatus.error || !stopStatus.resting) {
+          throw new Error(stopStatus?.error ?? "Stop-loss order was not confirmed resting at the venue.");
+        }
+        stopMessage = `Protective stop-loss registered (venue order ${stopStatus.resting.oid}).`;
+      } catch (stopError) {
+        // Never knowingly leave a newly opened position unprotected. Attempt
+        // an immediate reduce-only close; if that also fails, surface an
+        // ambiguous state so the durable reservation remains locked.
+        const emergencyPrice = formatPrice(
+          order.referencePrice * (closeSide === "sell" ? 1 - this.slippageBps / 10_000 : 1 + this.slippageBps / 10_000),
+          instrument.szDecimals,
+          closeSide,
+        );
+        const emergency = await this.exchange.order({
+          orders: [{
+            a: asset,
+            b: closeSide === "buy",
+            p: emergencyPrice,
+            s: decimalFloor(filledSize, instrument.szDecimals),
+            r: true,
+            t: { limit: { tif: "Ioc" } },
+            c: toCloid(`${order.clientOrderId}:emergency-close`),
+          }],
+          grouping: "na",
+        }) as ExchangeResponse;
+        const emergencyStatus = emergency.response?.data?.statuses?.[0];
+        if (emergency.status !== "ok" || !emergencyStatus?.filled || Number(emergencyStatus.filled.totalSz) < filledSize) {
+          throw new Error(`Protective stop placement failed and emergency reduce-only close was not fully confirmed. Stop error: ${stopError instanceof Error ? stopError.message : "unknown"}`);
+        }
+        return { accepted: false, status: "rejected", message: "Stop-loss placement failed; the filled entry was emergency-closed with a reduce-only IOC order." };
+      }
     }
-    if (status.resting) {
-      return { accepted: true, orderId: String(status.resting.oid), status: "accepted", message: "Order accepted and resting at the venue." };
-    }
-    return { accepted: false, status: "rejected", message: "Venue did not confirm an accepted or filled order." };
+
+    return {
+      accepted: true,
+      orderId: entryStatus.resting?.oid ? String(entryStatus.resting.oid) : undefined,
+      status: "accepted",
+      message: `IOC entry filled ${entryStatus.filled.totalSz} at average ${entryStatus.filled.avgPx}. ${stopMessage}`,
+    };
   }
 }
 
