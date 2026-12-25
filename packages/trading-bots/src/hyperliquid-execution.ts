@@ -29,14 +29,14 @@ function decimalFloor(value: number, decimals: number): string {
   return rounded.toFixed(decimals);
 }
 
-function formatPrice(value: number, szDecimals: number): string {
+function formatPrice(value: number, szDecimals: number, side: "buy" | "sell"): string {
   if (!Number.isFinite(value) || value <= 0) throw new Error("Order price must be positive and finite.");
   // Hyperliquid perpetual prices support up to 5 significant figures and
   // at most (6 - szDecimals) decimal places.
   const maxDecimals = Math.max(0, 6 - szDecimals);
   const significant = Number(value.toPrecision(5));
   const factor = 10 ** maxDecimals;
-  const rounded = Math.round(significant * factor) / factor;
+  const rounded = (side === "buy" ? Math.floor(significant * factor) : Math.ceil(significant * factor)) / factor;
   if (!Number.isFinite(rounded) || rounded <= 0) throw new Error("Order price is invalid after venue precision rounding.");
   return rounded.toFixed(maxDecimals).replace(/(?:\.0+|(?<=\.[0-9]*?)0+)$/, "").replace(/\.$/, "");
 }
@@ -89,7 +89,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
     const size = decimalFloor(order.quantity, instrument.szDecimals);
     const slippage = this.slippageBps / 10_000;
     const limitPrice = order.referencePrice * (order.side === "buy" ? 1 + slippage : 1 - slippage);
-    const price = formatPrice(limitPrice, instrument.szDecimals);
+    const price = formatPrice(limitPrice, instrument.szDecimals, order.side);
 
     // IOC bounds execution price. Do not retry: a network timeout can occur
     // after the venue accepted the order, so reconcile by cloid first.
