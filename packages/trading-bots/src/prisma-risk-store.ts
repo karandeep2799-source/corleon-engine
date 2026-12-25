@@ -146,6 +146,8 @@ export class PrismaTradingRiskStore {
     realizedPnlToday: number;
     tradingHalted?: boolean;
   }): Promise<void> {
+    if (!Number.isInteger(input.openPositions) || input.openPositions < 0) throw new Error("openPositions must be a non-negative integer.");
+    if (input.currentPositionNotional < 0) throw new Error("currentPositionNotional cannot be negative.");
     for (const [name, value] of Object.entries(input)) {
       if (name !== "accountKey" && name !== "tradingHalted" && !Number.isFinite(value as number)) {
         throw new Error(`${name} must be finite.`);
