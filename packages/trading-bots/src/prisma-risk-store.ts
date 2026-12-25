@@ -98,7 +98,8 @@ export class PrismaTradingRiskStore {
           response: input.response === undefined ? Prisma.JsonNull : input.response as Prisma.InputJsonValue,
         },
       });
-      if (!input.accepted && order.status !== "REJECTED") {
+      const releaseReservation = !input.accepted || input.status === "simulated";
+      if (releaseReservation && order.status !== "REJECTED" && order.status !== "SIMULATED") {
         await tx.tradingRiskAccount.update({
           where: { id: order.accountId },
           data: { reservedOrderNotional: { decrement: order.notional } },
