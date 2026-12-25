@@ -8,4 +8,9 @@ export interface OrderRequest { clientOrderId: string; symbol: string; side: Sid
 export interface OrderResult { accepted: boolean; orderId?: string; status: "accepted" | "rejected" | "simulated"; message: string; }
 export interface MarketDataProvider { getSnapshot(symbol: string): Promise<MarketSnapshot>; }
 export interface ExecutionAdapter { submitOrder(order: OrderRequest): Promise<OrderResult>; }
-export interface TradingBotConfig { id: string; enabled: boolean; mode: TradingMode; symbols: string[]; quoteCurrency: string; risk: RiskLimits; }\nexport interface TradingRiskStore {\n  reserveOrder(input: { accountKey: string; order: OrderRequest; signal: TradeSignal; limits: RiskLimits }): Promise<{ allowed: true; notional: number } | { allowed: false; reason: string }>;\n  recordOrderResult(input: { clientOrderId: string; accepted: boolean; orderId?: string; status: string; message: string; response?: unknown }): Promise<void>;\n  recordUnknownSubmission(clientOrderId: string, message: string): Promise<void>;\n}
+export interface TradingBotConfig { id: string; enabled: boolean; mode: TradingMode; symbols: string[]; quoteCurrency: string; risk: RiskLimits; }
+export interface TradingRiskStore {
+  reserveOrder(input: { accountKey: string; order: OrderRequest; signal: TradeSignal; limits: RiskLimits }): Promise<{ allowed: true; notional: number } | { allowed: false; reason: string }>;
+  recordOrderResult(input: { clientOrderId: string; accepted: boolean; orderId?: string; status: string; message: string; response?: unknown }): Promise<void>;
+  recordUnknownSubmission(clientOrderId: string, message: string): Promise<void>;
+}
