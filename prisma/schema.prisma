@@ -923,6 +923,7 @@ model TradingRiskAccount {
   openPositions         Int            @default(0)
   currentPositionNotional Decimal      @default(0) @db.Decimal(30,10)
   reservedOrderNotional Decimal       @default(0) @db.Decimal(30,10)
+  reservedOpenOrders    Int            @default(0)
   realizedPnlToday      Decimal        @default(0) @db.Decimal(30,10)
   tradingHalted         Boolean        @default(false)
   updatedAt             DateTime       @updatedAt
