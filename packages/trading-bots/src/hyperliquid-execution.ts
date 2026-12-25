@@ -47,9 +47,11 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
   private readonly exchange: ExchangeClient;
   private readonly metadata: Promise<PerpMeta>;
   private readonly slippageBps: number;
+  readonly accountAddress: `0x${string}`;
 
   constructor(private readonly config: HyperliquidConfig) {
     if (!ADDRESS_RE.test(config.accountAddress)) throw new Error("A valid Hyperliquid master account address is required.");
+    this.accountAddress = config.accountAddress;
     if (!/^0x[0-9a-fA-F]{64}$/.test(config.privateKey)) throw new Error("A valid server-side agent wallet private key is required.");
     if (!config.testnet && config.allowLiveTrading !== true) {
       throw new Error("Mainnet execution requires allowLiveTrading=true.");
