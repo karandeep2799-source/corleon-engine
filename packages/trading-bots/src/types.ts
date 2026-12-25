@@ -13,4 +13,6 @@ export interface TradingRiskStore {
   reserveOrder(input: { accountKey: string; order: OrderRequest; signal: TradeSignal; limits: RiskLimits }): Promise<{ allowed: true; notional: number } | { allowed: false; reason: string }>;
   recordOrderResult(input: { clientOrderId: string; accepted: boolean; orderId?: string; protectiveOrderId?: string; status: string; message: string; response?: unknown }): Promise<void>;
   recordUnknownSubmission(clientOrderId: string, message: string): Promise<void>;
+  reconcileOrder(input: { clientOrderId: string; status: "FILLED" | "CANCELED" | "REJECTED"; exchangeOrderId?: string; releaseReservation?: boolean }): Promise<void>;
+  updateAccountExposure(input: { accountKey: string; openPositions: number; currentPositionNotional: number; realizedPnlToday: number; tradingHalted?: boolean }): Promise<void>;
 }
