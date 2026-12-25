@@ -11,6 +11,6 @@ export interface ExecutionAdapter { submitOrder(order: OrderRequest): Promise<Or
 export interface TradingBotConfig { id: string; enabled: boolean; mode: TradingMode; symbols: string[]; quoteCurrency: string; risk: RiskLimits; }
 export interface TradingRiskStore {
   reserveOrder(input: { accountKey: string; order: OrderRequest; signal: TradeSignal; limits: RiskLimits }): Promise<{ allowed: true; notional: number } | { allowed: false; reason: string }>;
-  recordOrderResult(input: { clientOrderId: string; accepted: boolean; orderId?: string; status: string; message: string; response?: unknown }): Promise<void>;
+  recordOrderResult(input: { clientOrderId: string; accepted: boolean; orderId?: string; protectiveOrderId?: string; status: string; message: string; response?: unknown }): Promise<void>;
   recordUnknownSubmission(clientOrderId: string, message: string): Promise<void>;
 }
