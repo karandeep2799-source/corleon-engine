@@ -1,4 +1,4 @@
-export type TradingMode = "live" | "paper";
+export type TradingMode = "live" | "testnet" | "paper";
 export type Side = "buy" | "sell";
 export interface MarketSnapshot { symbol: string; markPrice: number; indexPrice?: number; fundingRate?: number; openInterest?: number; longShortRatio?: number; observedAt: string; source: "hypertracker"; raw?: unknown; }
 export interface TradeSignal { strategyId: string; symbol: string; side: Side; confidence: number; referencePrice: number; rationale: string[]; generatedAt: string; }
