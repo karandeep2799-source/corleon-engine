@@ -9,7 +9,19 @@ export async function runBotOnce(runtime: BotRuntime, symbol: string): Promise<B
   if (!signal) return { botId: runtime.botId, symbol, signal: null, order: null };
   const size = await runtime.sizeOrder(signal);
   const order: OrderRequest = { clientOrderId: `corleon-${runtime.botId}-${randomUUID()}`, symbol, side: signal.side, quantity: size.quantity, referencePrice: snapshot.markPrice, stopLossPrice: size.stopLossPrice, mode: runtime.mode };
-  const decision = runtime.riskStore && runtime.accountKey\n    ? await runtime.riskStore.reserveOrder({ accountKey: runtime.accountKey, order, signal, limits: runtime.risk })\n    : evaluateOrder({ signal, order, limits: runtime.risk, account: await runtime.getAccountRiskState() });
+  const decision = runtime.riskStore && runtime.accountKey
+    ? await runtime.riskStore.reserveOrder({ accountKey: runtime.accountKey, order, signal, limits: runtime.risk })
+    : evaluateOrder({ signal, order, limits: runtime.risk, account: await runtime.getAccountRiskState() });
   if (!decision.allowed) return { botId: runtime.botId, symbol, signal, order: null, riskRejection: decision.reason };
-  try {\n    const result = await runtime.execution.submitOrder(order);\n    if (runtime.riskStore) await runtime.riskStore.recordOrderResult({ clientOrderId: order.clientOrderId, accepted: result.accepted, orderId: result.orderId, status: result.status, message: result.message });\n    return { botId: runtime.botId, symbol, signal, order: result };\n  } catch (error) {\n    if (runtime.riskStore) {\n      const message = error instanceof Error ? error.message : "Unknown exchange submission error";\n      await runtime.riskStore.recordUnknownSubmission(order.clientOrderId, message).catch(() => undefined);\n    }\n    throw error;\n  }
+  try {
+    const result = await runtime.execution.submitOrder(order);
+    if (runtime.riskStore) await runtime.riskStore.recordOrderResult({ clientOrderId: order.clientOrderId, accepted: result.accepted, orderId: result.orderId, status: result.status, message: result.message });
+    return { botId: runtime.botId, symbol, signal, order: result };
+  } catch (error) {
+    if (runtime.riskStore) {
+      const message = error instanceof Error ? error.message : "Unknown exchange submission error";
+      await runtime.riskStore.recordUnknownSubmission(order.clientOrderId, message).catch(() => undefined);
+    }
+    throw error;
+  }
 }
