@@ -93,6 +93,7 @@ export class PrismaTradingRiskStore {
         where: { id: order.id },
         data: {
           exchangeOrderId: input.orderId,
+          protectiveOrderId: input.protectiveOrderId,
           status: input.accepted ? input.status.toUpperCase() : "REJECTED",
           resultMessage: input.message,
           response: input.response === undefined ? Prisma.JsonNull : input.response as Prisma.InputJsonValue,
