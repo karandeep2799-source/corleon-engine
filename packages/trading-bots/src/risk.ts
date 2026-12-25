@@ -4,7 +4,7 @@ export function evaluateOrder(input: { signal: TradeSignal; order: OrderRequest;
   const { signal, order, limits, account } = input; const now = input.now ?? Date.now();
   if (account.tradingHalted) return { allowed: false, reason: "Trading is halted for this account." };
   if (order.symbol !== signal.symbol || order.side !== signal.side) return { allowed: false, reason: "Order symbol and side must match the originating signal." };
-  if (!Number.isFinite(account.currentPositionNotional) || account.currentPositionNotional < 0 || !Number.isFinite(account.reservedOrderNotional ?? 0) || (account.reservedOrderNotional ?? 0) < 0) return { allowed: false, reason: "Account exposure state is invalid." };
+  if (!Number.isFinite(account.openPositions) || account.openPositions < 0 || !Number.isFinite(account.currentPositionNotional) || account.currentPositionNotional < 0 || !Number.isFinite(account.reservedOrderNotional ?? 0) || (account.reservedOrderNotional ?? 0) < 0) return { allowed: false, reason: "Account exposure state is invalid." };
   if (!Number.isFinite(order.quantity) || order.quantity <= 0) return { allowed: false, reason: "Order quantity must be positive and finite." };
   if (!Number.isFinite(order.referencePrice) || order.referencePrice <= 0) return { allowed: false, reason: "Reference price must be positive and finite." };
   if (!Number.isFinite(signal.confidence) || signal.confidence < 0 || signal.confidence > 1) return { allowed: false, reason: "Signal confidence must be between 0 and 1." };
