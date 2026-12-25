@@ -9,8 +9,9 @@ export async function runBotOnce(runtime: BotRuntime, symbol: string): Promise<B
   if (!signal) return { botId: runtime.botId, symbol, signal: null, order: null };
   const size = await runtime.sizeOrder(signal);
   const order: OrderRequest = { clientOrderId: `corleon-${runtime.botId}-${randomUUID()}`, symbol, side: signal.side, quantity: size.quantity, referencePrice: snapshot.markPrice, stopLossPrice: size.stopLossPrice, mode: runtime.mode };
-  const decision = runtime.riskStore && runtime.accountKey
-    ? await runtime.riskStore.reserveOrder({ accountKey: runtime.accountKey, order, signal, limits: runtime.risk })
+  if (runtime.riskStore && !runtime.accountKey) throw new Error("accountKey is required when durable risk storage is configured.");
+  const decision = runtime.riskStore
+    ? await runtime.riskStore.reserveOrder({ accountKey: runtime.accountKey!, order, signal, limits: runtime.risk })
     : evaluateOrder({ signal, order, limits: runtime.risk, account: await runtime.getAccountRiskState() });
   if (!decision.allowed) return { botId: runtime.botId, symbol, signal, order: null, riskRejection: decision.reason };
   try {
