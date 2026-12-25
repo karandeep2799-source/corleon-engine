@@ -937,6 +937,7 @@ model TradingOrder {
   accountId       String
   clientOrderId   String             @unique
   exchangeOrderId String?
+  protectiveOrderId String?
   symbol          String
   side            String
   quantity        Decimal            @db.Decimal(30,12)
