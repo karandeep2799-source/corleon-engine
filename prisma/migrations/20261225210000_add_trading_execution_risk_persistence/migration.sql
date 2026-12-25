@@ -17,6 +17,7 @@ CREATE TABLE "TradingOrder" (
     "accountId" TEXT NOT NULL,
     "clientOrderId" TEXT NOT NULL,
     "exchangeOrderId" TEXT,
+    "protectiveOrderId" TEXT,
     "symbol" TEXT NOT NULL,
     "side" TEXT NOT NULL,
     "quantity" DECIMAL(30,12) NOT NULL,
