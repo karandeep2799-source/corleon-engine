@@ -9,7 +9,7 @@ Server-side, exchange-agnostic trading runtime. HyperTracker remains the market-
 - Hyperliquid execution adapter using the community-maintained, typed `@nktkas/hyperliquid` SDK and `viem` local account signer.
 - IOC limit execution with configurable maximum slippage; instrument metadata is fetched from Hyperliquid and size/price are rounded to venue precision. Filled entries with a stop-loss request immediately receive a reduce-only market-trigger stop order. If stop registration fails, the adapter attempts a reduce-only emergency IOC close and surfaces an unknown state if that close cannot be confirmed.
 - PostgreSQL-backed account risk state, durable order reservations, idempotent client order IDs, order submission outcomes and a persistent account kill switch.
-- Atomic risk reservations under PostgreSQL serializable transactions, including in-flight order notional so concurrent workers cannot independently consume the same position capacity.
+- Atomic risk reservations under PostgreSQL serializable transactions, including in-flight order notional and pending position slots so concurrent workers cannot independently consume the same position capacity.
 - Tests for risk boundaries and kill-switch behavior.
 
 ## Environment
