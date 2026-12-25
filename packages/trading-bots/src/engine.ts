@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { evaluateOrder } from "./risk.js";
-import type { AccountRiskState, ExecutionAdapter, MarketDataProvider, OrderRequest, RiskLimits, TradeSignal, TradingMode } from "./types.js";
+import type { AccountRiskState, ExecutionAdapter, MarketDataProvider, OrderRequest, RiskLimits, TradeSignal, TradingMode, TradingRiskStore } from "./types.js";
 export interface TradingStrategy { readonly id: string; generate(snapshot: Awaited<ReturnType<MarketDataProvider["getSnapshot"]>>): TradeSignal | null; }
 export interface BotRuntime { botId: string; mode: TradingMode; risk: RiskLimits; strategy: TradingStrategy; marketData: MarketDataProvider; execution: ExecutionAdapter; getAccountRiskState(): Promise<AccountRiskState>; riskStore?: TradingRiskStore; accountKey?: string; sizeOrder(signal: TradeSignal): Promise<{ quantity: number; stopLossPrice?: number }>; }
 export interface BotRunResult { botId: string; symbol: string; signal: TradeSignal | null; order: Awaited<ReturnType<ExecutionAdapter["submitOrder"]>> | null; riskRejection?: string; }
