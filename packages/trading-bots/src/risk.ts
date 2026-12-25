@@ -14,7 +14,7 @@ export function evaluateOrder(input: { signal: TradeSignal; order: OrderRequest;
   if (account.openPositions >= limits.maxOpenPositions) return { allowed: false, reason: "Maximum open-position count reached." };
   const notional = order.quantity * order.referencePrice;
   if (!Number.isFinite(notional) || notional > limits.maxOrderNotional) return { allowed: false, reason: "Order exceeds maxOrderNotional." };
-  if (account.currentPositionNotional + notional > limits.maxPositionNotional) return { allowed: false, reason: "Order would exceed maxPositionNotional." };
+  if (account.currentPositionNotional + (account.reservedOrderNotional ?? 0) + notional > limits.maxPositionNotional) return { allowed: false, reason: "Order would exceed maxPositionNotional." };
   if (limits.requireStopLoss && (!order.stopLossPrice || !Number.isFinite(order.stopLossPrice))) return { allowed: false, reason: "A valid protective stop-loss is required." };
   if (order.side === "buy" && order.stopLossPrice !== undefined && order.stopLossPrice >= order.referencePrice) return { allowed: false, reason: "A buy-side stop-loss must be below reference price." };
   if (order.side === "sell" && order.stopLossPrice !== undefined && order.stopLossPrice <= order.referencePrice) return { allowed: false, reason: "A sell-side stop-loss must be above reference price." };
