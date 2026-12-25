@@ -53,7 +53,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
     if (!ADDRESS_RE.test(config.accountAddress)) throw new Error("A valid Hyperliquid master account address is required.");
     this.accountAddress = config.accountAddress;
     if (!/^0x[0-9a-fA-F]{64}$/.test(config.privateKey)) throw new Error("A valid server-side agent wallet private key is required.");
-    if (!config.testnet && config.allowLiveTrading !== true) {
+    if ((config.testnet ?? true) === false && config.allowLiveTrading !== true) {
       throw new Error("Mainnet execution requires allowLiveTrading=true.");
     }
     this.slippageBps = config.slippageBps ?? 30;
@@ -65,7 +65,7 @@ export class HyperliquidExecutionAdapter implements ExecutionAdapter {
     this.exchange = new ExchangeClient({
       transport: this.transport,
       wallet: privateKeyToAccount(config.privateKey),
-      signatureChainId: "0xa4b1",
+      signatureChainId: (config.testnet ?? true) ? "0x66eee" : "0xa4b1",
       defaultExpiresAfter: () => Date.now() + (config.expiresAfterMs ?? 15_000),
     });
     this.metadata = this.info.meta() as Promise<PerpMeta>;
