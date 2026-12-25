@@ -7,7 +7,7 @@ Server-side, exchange-agnostic trading runtime. HyperTracker remains the market-
 - HyperTracker authenticated market-data client with configurable endpoint/auth contract.
 - Funding-extreme candidate strategy.
 - Hyperliquid execution adapter using the community-maintained, typed `@nktkas/hyperliquid` SDK and `viem` local account signer.
-- IOC limit execution with configurable maximum slippage; instrument metadata is fetched from Hyperliquid and size/price are rounded to venue precision.
+- IOC limit execution with configurable maximum slippage; instrument metadata is fetched from Hyperliquid and size/price are rounded to venue precision. Filled entries with a stop-loss request immediately receive a reduce-only market-trigger stop order. If stop registration fails, the adapter attempts a reduce-only emergency IOC close and surfaces an unknown state if that close cannot be confirmed.
 - PostgreSQL-backed account risk state, durable order reservations, idempotent client order IDs, order submission outcomes and a persistent account kill switch.
 - Atomic risk reservations under PostgreSQL serializable transactions, including in-flight order notional so concurrent workers cannot independently consume the same position capacity.
 - Tests for risk boundaries and kill-switch behavior.
@@ -16,7 +16,7 @@ Server-side, exchange-agnostic trading runtime. HyperTracker remains the market-
 
 Copy `.env.example` into the server's secret-management configuration. Keep the agent wallet private key server-side; never send it to a browser, logs, Git, or a client response.
 
-The adapter defaults to Hyperliquid testnet. Mainnet requires both `HYPERLIQUID_TESTNET=false` and `CORLEON_ENABLE_LIVE_TRADING=true`. A Hyperliquid agent wallet must first be approved by the master account. The configured account address identifies the master account for operator reconciliation; the agent wallet signs the orders.
+The adapter defaults to Hyperliquid testnet. Use `mode: "testnet"` to send test orders. Use `mode: "live"` only with both `HYPERLIQUID_TESTNET=false` and `CORLEON_ENABLE_LIVE_TRADING=true`. Paper mode must use `PaperExecutionAdapter`; the exchange adapter refuses paper orders. A Hyperliquid agent wallet must first be approved by the master account. The configured account address identifies the master account for operator reconciliation; the agent wallet signs the orders.
 
 ## Runtime wiring
 
