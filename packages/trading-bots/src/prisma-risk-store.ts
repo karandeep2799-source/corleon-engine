@@ -136,7 +136,7 @@ export class PrismaTradingRiskStore {
       if (input.releaseReservation !== false) {
         await tx.tradingRiskAccount.update({
           where: { id: order.accountId },
-          data: { reservedOrderNotional: { decrement: order.notional } },
+          data: { reservedOrderNotional: { decrement: order.notional }, reservedOpenOrders: { decrement: 1 } },
         });
       }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
