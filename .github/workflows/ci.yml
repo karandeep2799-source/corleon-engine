@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, fix/production-vercel-recovery, feat/corleon-intelligence-platform, feat/trading-execution-and-risk-persistence]
   pull_request:
-    branches: [main]
+    branches: [main, feat/corleon-intelligence-platform]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,12 @@ jobs:
 
       - name: Validate Prisma schema
         run: DATABASE_URL="postgresql://ci:ci@localhost:5432/corleon" pnpm prisma validate
+
+      - name: Typecheck trading runtime
+        run: pnpm --filter @corleon/trading-bots typecheck
+
+      - name: Test trading runtime
+        run: pnpm --filter @corleon/trading-bots test
 
       - name: Lint web workspace
         run: pnpm lint
