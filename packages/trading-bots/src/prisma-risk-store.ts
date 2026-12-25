@@ -84,6 +84,7 @@ export class PrismaTradingRiskStore {
     clientOrderId: string;
     accepted: boolean;
     orderId?: string;
+    protectiveOrderId?: string;
     status: string;
     message: string;
     response?: unknown;
