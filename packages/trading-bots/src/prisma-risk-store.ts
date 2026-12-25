@@ -15,6 +15,7 @@ export class PrismaTradingRiskStore {
       openPositions: row.openPositions,
       currentPositionNotional: Number(row.currentPositionNotional),
       reservedOrderNotional: Number(row.reservedOrderNotional),
+      reservedOpenOrders: row.reservedOpenOrders,
       realizedPnlToday: Number(row.realizedPnlToday),
       tradingHalted: row.tradingHalted,
     };
@@ -45,6 +46,7 @@ export class PrismaTradingRiskStore {
               openPositions: account.openPositions,
               currentPositionNotional: Number(account.currentPositionNotional),
               reservedOrderNotional: Number(account.reservedOrderNotional),
+              reservedOpenOrders: account.reservedOpenOrders,
               realizedPnlToday: Number(account.realizedPnlToday),
               tradingHalted: account.tradingHalted,
             },
@@ -66,7 +68,7 @@ export class PrismaTradingRiskStore {
           });
           await tx.tradingRiskAccount.update({
             where: { id: account.id },
-            data: { reservedOrderNotional: { increment: new Prisma.Decimal(decision.notional) } },
+            data: { reservedOrderNotional: { increment: new Prisma.Decimal(decision.notional) }, reservedOpenOrders: { increment: 1 } },
           });
           return decision;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -103,7 +105,7 @@ export class PrismaTradingRiskStore {
       if (releaseReservation && order.status !== "REJECTED" && order.status !== "SIMULATED") {
         await tx.tradingRiskAccount.update({
           where: { id: order.accountId },
-          data: { reservedOrderNotional: { decrement: order.notional } },
+          data: { reservedOrderNotional: { decrement: order.notional }, reservedOpenOrders: { decrement: 1 } },
         });
       }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
