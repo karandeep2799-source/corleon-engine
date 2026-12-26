@@ -194,7 +194,7 @@ importers:
   apps/web:
     dependencies:
       '@vercel/speed-insights':
-        specifier: 2.0.0
+        specifier: ^2.0.0
         version: 2.0.0
       '@corleon/ui':
         specifier: workspace:*
