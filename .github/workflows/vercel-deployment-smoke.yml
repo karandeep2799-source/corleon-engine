@@ -22,7 +22,7 @@ jobs:
       statuses: write
     steps:
       - name: Publish result to Vercel Deployment Checks
-        uses: vercel/repository-dispatch/actions/status@v1
+        uses: vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712 # v1
         with:
           name: "Corleon deployment smoke - ${{ github.event.client_payload.environment }}"
 
