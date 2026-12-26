@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 180;
 
-const PROVIDER_URL = 'https://vid2context.com/api/v1/transcript';
+const PROVIDER_URL = 'https://vid2context.com/api/v1/context';
 const MAX_URL_LENGTH = 2_048;
 const MAX_REQUEST_BYTES = 8_192;
 const MAX_RESPONSE_BYTES = 2_000_000;
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const params = new URLSearchParams({ url, format: 'json', timestamps: '1' });
+    const params = new URLSearchParams({ url });
     const upstream = await fetch(`${PROVIDER_URL}?${params.toString()}`, {
       method: 'GET',
       headers: { accept: 'application/json', 'user-agent': 'Corleon-Social-Intelligence/1.0' },
@@ -179,15 +179,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let transcript: unknown;
+    let context: unknown;
     try {
-      transcript = JSON.parse(raw) as unknown;
+      context = JSON.parse(raw) as unknown;
     } catch {
-      transcript = { text: raw };
+      return NextResponse.json(
+        { error: 'Transcript provider returned an invalid context response.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (!context || typeof context !== 'object' || Array.isArray(context)) {
+      return NextResponse.json(
+        { error: 'Transcript provider returned an invalid context response.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
 
     return NextResponse.json(
-      { source: 'vid2context', sourceUrl: url, fetchedAt: new Date().toISOString(), transcript },
+      { source: 'vid2context', sourceUrl: url, fetchedAt: new Date().toISOString(), context },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (error) {
