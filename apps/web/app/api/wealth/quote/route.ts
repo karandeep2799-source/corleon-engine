@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
         volume: Number.isFinite(Number(row.volume)) ? Number(row.volume) : null,
         currency,
         source: 'Financial Modeling Prep',
-        asOf: Number.isFinite(Number(row.timestamp)) ? new Date(Number(row.timestamp) * 1000).toISOString() : new Date().toISOString(),
+        asOf: row.timestamp != null && Number.isFinite(Number(row.timestamp)) ? new Date(Number(row.timestamp) * 1000).toISOString() : null,
       },
     }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (error) {
