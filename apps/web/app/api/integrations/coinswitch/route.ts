@@ -48,15 +48,15 @@ export async function GET(request: NextRequest) {
     if (action === "status") {
       return json({
         exchange: "coinswitch",
-        configured: Boolean(process.env.COIN​​SWITCH_API_KEY && process.env.COIN​​SWITCH_SECRET_KEY),
-        liveExecutionEnabled: process.env.COIN​​SWITCH_LIVE_TRADING_ENABLED === "true",
+        configured: Boolean(process.env.COINSWITCH_API_KEY && process.env.COINSWITCH_SECRET_KEY),
+        liveExecutionEnabled: process.env.COINSWITCH_LIVE_TRADING_ENABLED === "true",
         surfaces: {
           spot: true,
           futures: true,
           hft: true,
           options: false,
         },
-        executionOwnerConfigured: Boolean(process.env.COIN​​SWITCH_TRADING_OWNER_USER_ID),
+        executionOwnerConfigured: Boolean(process.env.COINSWITCH_TRADING_OWNER_USER_ID),
       });
     }
 
@@ -91,10 +91,10 @@ export async function POST(request: NextRequest) {
   const userId = await requireSession();
   if (!userId) return json({ error: "Sign in to place a CoinSwitch order." }, 401);
 
-  if (process.env.COIN​​SWITCH_LIVE_TRADING_ENABLED !== "true") {
+  if (process.env.COINSWITCH_LIVE_TRADING_ENABLED !== "true") {
     return json({ error: "Live trading is not enabled for this deployment." }, 503);
   }
-  if (!process.env.COIN​​SWITCH_TRADING_OWNER_USER_ID || userId !== process.env.COIN​​SWITCH_TRADING_OWNER_USER_ID) {
+  if (!process.env.COINSWITCH_TRADING_OWNER_USER_ID || userId !== process.env.COINSWITCH_TRADING_OWNER_USER_ID) {
     return json({ error: "This account is not authorized to execute live trades." }, 403);
   }
 
@@ -131,8 +131,8 @@ export async function POST(request: NextRequest) {
   if (!Number.isFinite(notional) || notional <= 0) return json({ error: "Invalid order notional." }, 400);
   const quoteCurrency = surface === "spot" ? symbol.split("/")[1] : "USDT";
   const maxNotional = Number(quoteCurrency === "INR"
-    ? process.env.COIN​​SWITCH_MAX_ORDER_NOTIONAL_INR
-    : process.env.COIN​​SWITCH_MAX_ORDER_NOTIONAL_USDT);
+    ? process.env.COINSWITCH_MAX_ORDER_NOTIONAL_INR
+    : process.env.COINSWITCH_MAX_ORDER_NOTIONAL_USDT);
   if (!Number.isFinite(maxNotional) || maxNotional <= 0 || notional > maxNotional) {
     return json({ error: "Order exceeds the configured maximum notional or the required risk limit is missing." }, 422);
   }
