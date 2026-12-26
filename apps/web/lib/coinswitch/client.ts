@@ -15,8 +15,8 @@ export class CoinSwitchApiError extends Error {
 }
 
 function credentials() {
-  const apiKey = process.env.COIN​​SWITCH_API_KEY?.trim();
-  const secretKey = process.env.COIN​​SWITCH_SECRET_KEY?.trim();
+  const apiKey = process.env.COINSWITCH_API_KEY?.trim();
+  const secretKey = process.env.COINSWITCH_SECRET_KEY?.trim();
   if (!apiKey || !secretKey) throw new CoinSwitchApiError("CoinSwitch credentials are not configured.", 503);
   if (!/^[a-f0-9]{64}$/i.test(secretKey)) {
     throw new CoinSwitchApiError("CoinSwitch secret key must be a 32-byte Ed25519 seed encoded as 64 hexadecimal characters.", 503);
