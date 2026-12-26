@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { isRemoteAdmin, remoteAccessEnabled } from '@/lib/remote-security';
+import { prisma } from '../../../../../lib/prisma';
+import { isRemoteAdmin, remoteAccessEnabled } from '../../../../../lib/remote-security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
