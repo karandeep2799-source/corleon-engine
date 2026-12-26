@@ -7,6 +7,10 @@ describe('isPublicXPostUrl', () => {
     'https://www.x.com/openai/status/1234567890123456789?s=20',
     'https://twitter.com/openai/status/1234567890123456789',
     'https://www.twitter.com/openai/status/1234567890123456789/',
+    'https://mobile.x.com/openai/status/1234567890123456789/video/2',
+    'https://twitter.com/i/status/1234567890123456789',
+    'https://x.com/i/web/status/1234567890123456789',
+    'https://fxtwitter.com/openai/status/1234567890123456789',
   ])('accepts a public X status URL: %s', (url) => {
     expect(isPublicXPostUrl(url)).toBe(true);
   });
