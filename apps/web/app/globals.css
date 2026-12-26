@@ -5,9 +5,9 @@
 @media(max-width:390px){.overview-grid{grid-template-columns:1fr}.overview-card{min-height:160px}.environment-pill{display:none}.prompt-actions{gap:7px}.provider-select span{display:none}}
 
 /* Keep async provider status updates from changing the homepage geometry. */
-.provider-list{min-height:144px;}
-.provider-loading{display:grid;gap:0;min-height:144px;}
-.provider-loading span{display:block;height:48px;border-top:1px solid #ffffff0b;position:relative;}
+.provider-list{min-height:147px;}
+.provider-loading{display:grid;gap:0;min-height:147px;}
+.provider-loading span{display:block;height:49px;border-top:1px solid #ffffff0b;position:relative;}
 .provider-loading span:before,.provider-loading span:after{content:'';position:absolute;top:15px;height:8px;border-radius:6px;background:#ffffff0c;}
 .provider-loading span:before{left:0;width:28px;height:28px;top:9px;border-radius:9px;}
 .provider-loading span:after{left:40px;width:min(42%,190px);box-shadow:0 13px 0 -1px #ffffff0a;}
