@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import styles from './wealth.module.css';
 
 type Currency = 'INR' | 'USD';
-type Quote = { symbol: string; name: string; price: number; change: number | null; changePercent: number | null; volume: number | null; currency: Currency; source: string; asOf: string };
+type Quote = { symbol: string; name: string; price: number; change: number | null; changePercent: number | null; volume: number | null; currency: Currency; source: string; asOf: string | null };
 type Holding = { id: string; symbol: string; shares: number; averageCost: number; currency: Currency };
 type Tab = 'overview' | 'screener' | 'portfolio' | 'research' | 'risk';
 const STORAGE_KEY = 'corleon.wealth.holdings.v1';
@@ -132,7 +132,7 @@ export default function WealthIntelligencePage() {
     <div className={styles.container}>
       <section className={styles.hero}>
         <div><p className={styles.eyebrow}>GLOBAL MARKETS · RESEARCH · PORTFOLIO</p><h1>Wealth intelligence<span>.</span></h1><p className={styles.lead}>Discover companies, inspect market data and understand portfolio exposure from one workspace.</p></div>
-        <div className={styles.heroMeta}><b>₹1,00,000</b><small>Planning capital · editable in your mandate</small><span>Moderate risk · 3–5 year horizon</span></div>
+        <div className={styles.heroMeta}><b>₹1,00,000</b><small>Initial planning capital · reference only</small><span>Moderate risk · 3–5 year horizon</span></div>
       </section>
       <nav className={styles.tabs} aria-label="Wealth intelligence sections">{nav.map((item) => <button key={item.id} className={tab === item.id ? styles.activeTab : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
       {notice && <div className={styles.notice} role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notice">×</button></div>}
@@ -146,7 +146,7 @@ export default function WealthIntelligencePage() {
         <div className={styles.columns}>
           <section className={styles.panel}>
             <div className={styles.sectionHead}><div><p className={styles.eyebrow}>YOUR UNIVERSE</p><h2>Starter watchlist</h2></div><button className={styles.textButton} onClick={() => setTab('screener')}>Open screener →</button></div>
-            <div className={styles.watchlist}>{starterUniverse.map((item) => <div className={styles.watchRow} key={item}><div><b>{item}</b><small>{currencyFor(item) === 'INR' ? 'India · NSE' : 'United States'}</small></div>{quotes[item] ? <div className={styles.quoteValue}><b>{money(quotes[item].price, quotes[item].currency)}</b><small className={quotes[item].change != null && quotes[item].change < 0 ? styles.negative : styles.positive}>{quotes[item].changePercent == null ? 'Quote loaded' : (quotes[item].changePercent > 0 ? '+' : '') + quotes[item].changePercent.toFixed(2) + '%'}</small></div> : <button className={styles.smallButton} disabled={!!loading[item]} onClick={() => void loadQuote(item)}>{loading[item] ? 'Loading…' : 'Load quote'}</button>}</div>)}</div>
+            <div className={styles.watchlist}>{starterUniverse.map((item) => <div className={styles.watchRow} key={item}><div><b>{item}</b><small>{currencyFor(item) === 'INR' ? 'India · NSE/BSE' : 'United States'}</small></div>{quotes[item] ? <div className={styles.quoteValue}><b>{money(quotes[item].price, quotes[item].currency)}</b><small className={quotes[item].change != null && quotes[item].change < 0 ? styles.negative : styles.positive}>{quotes[item].changePercent == null ? 'Quote loaded' : (quotes[item].changePercent > 0 ? '+' : '') + quotes[item].changePercent.toFixed(2) + '%'}</small></div> : <button className={styles.smallButton} disabled={!!loading[item]} onClick={() => void loadQuote(item)}>{loading[item] ? 'Loading…' : 'Load quote'}</button>}</div>)}</div>
           </section>
           <section className={styles.panel}>
             <p className={styles.eyebrow}>DATA INTEGRITY</p><h2>Verified inputs only</h2>
@@ -190,5 +190,5 @@ export default function WealthIntelligencePage() {
 }
 
 function QuoteCard({ quote }: { quote: Quote }) {
-  return <article className={styles.quoteCard}><div><p className={styles.eyebrow}>LATEST PROVIDER QUOTE</p><h3>{quote.name || quote.symbol}</h3><small>{quote.symbol} · {quote.source} · {new Date(quote.asOf).toLocaleString()}</small></div><div className={styles.quotePrice}><strong>{money(quote.price, quote.currency)}</strong><span className={quote.change != null && quote.change < 0 ? styles.negative : styles.positive}>{quote.change == null ? 'Change unavailable' : money(quote.change, quote.currency) + (quote.changePercent == null ? '' : ' (' + quote.changePercent.toFixed(2) + '%)')}</span></div></article>;
+  return <article className={styles.quoteCard}><div><p className={styles.eyebrow}>LATEST PROVIDER QUOTE</p><h3>{quote.name || quote.symbol}</h3><small>{quote.symbol} · {quote.source} · {quote.asOf ? new Date(quote.asOf).toLocaleString() : 'provider timestamp unavailable'}</small></div><div className={styles.quotePrice}><strong>{money(quote.price, quote.currency)}</strong><span className={quote.change != null && quote.change < 0 ? styles.negative : styles.positive}>{quote.change == null ? 'Change unavailable' : money(quote.change, quote.currency) + (quote.changePercent == null ? '' : ' (' + quote.changePercent.toFixed(2) + '%)')}</span></div></article>;
 }
