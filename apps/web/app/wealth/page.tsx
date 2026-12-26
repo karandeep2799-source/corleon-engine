@@ -29,10 +29,10 @@ export default function WealthIntelligencePage() {
   const [symbol, setSymbol] = useState('');
   const [shares, setShares] = useState('1');
   const [averageCost, setAverageCost] = useState('');
-  const [currency, setCurrency] = useState<Currency>('INR');
   const [query, setQuery] = useState('');
   const [screenSymbol, setScreenSymbol] = useState('RELIANCE.NS');
   const [notice, setNotice] = useState('');
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
@@ -42,12 +42,14 @@ export default function WealthIntelligencePage() {
         if (Array.isArray(parsed)) setHoldings(parsed.filter((item) => item && typeof item.symbol === 'string' && Number.isFinite(item.shares) && Number.isFinite(item.averageCost)));
       }
     } catch { setNotice('Saved portfolio data could not be read. Your browser storage may be unavailable.'); }
+    finally { setHydrated(true); }
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(holdings)); }
     catch { setNotice('Browser storage is full. Export or remove positions before adding more.'); }
-  }, [holdings]);
+  }, [holdings, hydrated]);
 
   const loadQuote = useCallback(async (rawSymbol: string) => {
     const normalized = rawSymbol.trim().toUpperCase();
@@ -105,7 +107,7 @@ export default function WealthIntelligencePage() {
       return;
     }
     const inferredCurrency = currencyFor(normalized);
-    setHoldings((current) => [...current, { id: crypto.randomUUID(), symbol: normalized, shares: quantity, averageCost: cost, currency: inferredCurrency || currency }]);
+    setHoldings((current) => [...current, { id: crypto.randomUUID(), symbol: normalized, shares: quantity, averageCost: cost, currency: inferredCurrency }]);
     setSymbol('');
     setShares('1');
     setAverageCost('');
@@ -149,7 +151,7 @@ export default function WealthIntelligencePage() {
           <section className={styles.panel}>
             <p className={styles.eyebrow}>DATA INTEGRITY</p><h2>Verified inputs only</h2>
             <p className={styles.copy}>Live quotes are requested from the configured server-side provider. When a provider is missing or a symbol is unsupported, Corleon shows the error instead of filling the screen with sample prices.</p>
-            <div className={styles.sourceStatus}><i /> <span><b>Financial Modeling Prep</b><small>{process.env.NEXT_PUBLIC_FMP_ENABLED === 'true' ? 'Configured flag enabled · verify server key' : 'Server key required: FMP_API_KEY'}</small></span></div>
+            <div className={styles.sourceStatus}><i /> <span><b>Financial Modeling Prep</b><small>Server key required: FMP_API_KEY</small></span></div>
             <div className={styles.disclaimer}>Market data may be delayed and may require a paid licence. Check the provider's exchange coverage and redistribution terms before enabling external users.</div>
           </section>
         </div>
