@@ -52,7 +52,6 @@ function durationLabel(value: string | null) {
 }
 
 export default function YouTubeGrowthPage() {
-  const [handle, setHandle] = useState(DEFAULT_HANDLE);
   const [query, setQuery] = useState(DEFAULT_HANDLE);
   const [data, setData] = useState<ChannelData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,7 +66,6 @@ export default function YouTubeGrowthPage() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Unable to load public channel data.');
       setData(payload as ChannelData);
-      setHandle(value);
       setRefreshed(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
     } catch (err) {
       setData(null);
