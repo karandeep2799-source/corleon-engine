@@ -903,6 +903,29 @@ model CloudDeployment {
   @@index([projectId, status])
 }
 
+model TradingOrder {
+  id               String   @id @default(cuid())
+  userId           String
+  surface          String
+  clientOrderId    String   @unique
+  exchangeOrderId  String?
+  symbol           String
+  side             String
+  orderType        String
+  quantity         String
+  price            String
+  requestHash      String
+  requestPayload   Json
+  responsePayload  Json?
+  status           String
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([surface, status])
+}
+
 model CloudAuditLog {
   id           String         @id @default(cuid())
   workspaceId  String
