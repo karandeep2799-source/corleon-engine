@@ -206,7 +206,7 @@ export async function POST(request: NextRequest) {
         quantity: String(quantity),
         price: String(price),
         requestHash,
-        requestPayload: exchangePayload as Prisma.InputJsonObject,
+        requestPayload: exchangePayload as unknown as Prisma.InputJsonObject,
         status: "SUBMITTING",
       },
     });
@@ -222,7 +222,7 @@ export async function POST(request: NextRequest) {
         data: {
           status: "SUBMITTED",
           exchangeOrderId: exchangeOrderId || null,
-          responsePayload: response as Prisma.InputJsonObject,
+          responsePayload: response as unknown as Prisma.InputJsonObject,
         },
       });
       return json({ order: updated, exchangeResponse: response }, 201);
