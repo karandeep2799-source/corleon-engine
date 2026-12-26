@@ -4,8 +4,8 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Corleon Engine — AI Command Center',
-  description: 'A secure AI command center for conversations, agents, knowledge, and workflows.',
+  title: 'Corleon Intelligence — AI Workspace',
+  description: 'A private AI workspace for reasoning, research, creation, coding, and supervised agents.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
