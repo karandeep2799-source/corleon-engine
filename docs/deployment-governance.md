@@ -50,7 +50,7 @@ application secrets.
 
 For protected deployments, configure Vercel Protection Bypass for Automation
 only if required. If enabled, add the bypass secret as a GitHub Actions secret
-and update the smoke script to send it only to an allowlisted deployment
+and the workflow will pass it only to the allowlisted Vercel deployment
 hostname. Do not disable Deployment Protection globally.
 
 ## Branch and repository protection (manual administrative settings)
