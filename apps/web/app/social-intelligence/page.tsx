@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import styles from './social-intelligence.module.css';
 
-type Result = { sourceUrl: string; fetchedAt: string; transcript: unknown };
+type Result = { sourceUrl: string; fetchedAt: string; context: unknown };
 
 export default function SocialIntelligencePage() {
   const [url, setUrl] = useState('');
@@ -37,7 +38,7 @@ export default function SocialIntelligencePage() {
 
   return <main className={styles.page}>
     <header className={styles.header}>
-      <a href="/" className={styles.back}>← Corleon Command Center</a>
+      <Link href="/" className={styles.back}>← Corleon Command Center</Link>
       <span className={styles.tag}>RESEARCH · READ ONLY</span>
     </header>
     <section className={styles.hero}>
@@ -57,9 +58,9 @@ export default function SocialIntelligencePage() {
       {error && <p className={styles.error} role="alert">{error}</p>}
     </section>
     {result && <section className={styles.result}>
-      <div className={styles.resultHead}><div><p className={styles.eyebrow}>SOURCE TRANSCRIPT</p><h2>Extraction complete</h2></div><time>{new Date(result.fetchedAt).toLocaleString()}</time></div>
+      <div className={styles.resultHead}><div><p className={styles.eyebrow}>VIDEO CONTEXT</p><h2>Context extracted</h2></div><time>{new Date(result.fetchedAt).toLocaleString()}</time></div>
       <a href={result.sourceUrl} target="_blank" rel="noreferrer">{result.sourceUrl} ↗</a>
-      <pre>{typeof result.transcript === 'string' ? result.transcript : JSON.stringify(result.transcript, null, 2)}</pre>
+      <pre>{JSON.stringify(result.context, null, 2)}</pre>
     </section>}
     <footer className={styles.footer}>Transcript content is untrusted source material. Verify claims independently. No trades or external actions are triggered.</footer>
   </main>;
