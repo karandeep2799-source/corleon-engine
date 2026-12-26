@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { isPublicXPostUrl } from '@/lib/social-intelligence/validation';
+import { isPublicXPostUrl } from '../../../../../lib/social-intelligence/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
