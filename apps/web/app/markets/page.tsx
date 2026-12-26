@@ -62,7 +62,7 @@ export default function MarketsPage() {
         if (Array.isArray(parsed)) setWatchlist(parsed.filter((item): item is string => typeof item === 'string').slice(0, 200));
       }
     } catch {
-      window.localStorage.removeItem('corleon-market-watchlist');
+      // Storage can be unavailable in private or restricted browser contexts.
     }
     void fetch('/api/markets/status', { cache: 'no-store' })
       .then((response) => response.json())
@@ -159,7 +159,7 @@ export default function MarketsPage() {
               <tbody>{visibleRows.map((row) => {
                 const saved = watchlist.includes(region + ':' + row.symbol);
                 return <tr key={row.symbol}>
-                  <td><div className={styles.company}><b>{row.symbol.replace('.NS', '')}</b><span>{row.name}</span></div></td>
+                  <td><div className={styles.company}><b>{row.symbol.replace('.NS', '')}</b><span>{row.name}</span><small>{new Date(row.quoteTime).toLocaleTimeString()}</small></div></td>
                   <td>{row.exchange}</td>
                   <td className={styles.price}>{currency(row.price, row.currency)}</td>
                   <td><span className={row.changePercent >= 0 ? styles.positive : styles.negative}>{row.changePercent >= 0 ? '+' : ''}{row.changePercent.toFixed(2)}%</span><small className={styles.changeValue}>{row.change >= 0 ? '+' : ''}{currency(row.change, row.currency)}</small></td>
