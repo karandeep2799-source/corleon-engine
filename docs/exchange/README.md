@@ -9,6 +9,20 @@ This is an additive, gated foundation for an India-first digital-asset product i
 - No exchange orders, deposits, withdrawals, wallets, KYC decisions, private keys, derivatives, or money movement are implemented.
 - Real-money execution is deliberately unavailable.
 
+## Market-data provider onboarding
+
+Before implementing an adapter, confirm commercial data rights, attribution, rate limits, allowed caching, and redistribution. Implement adapters server-side with strict response validation, timeout, circuit breaker, and source timestamps. Never label cached or missing data as live. Keep credentials server-side and redact them from logs.
+
+## Paper trading persistence — next backend step
+
+The fill calculator is pure and deterministic. A persistent paper portfolio still requires:
+- authenticated user/workspace ownership and authorization checks using the repository's established auth model;
+- reviewed Prisma models and a forward-only SQL migration for portfolios, cash/asset ledger entries, order intents, fills, idempotency keys, and audit events;
+- atomic transactions with unique idempotency constraints and replay-safe state transitions;
+- a verified database client and test database, plus concurrency and rollback tests.
+
+Do not expose a paper-trading mutation route until those dependencies are verified. Do not store financial balances as floating-point values.
+
 ## Configuration
 
 Optional feature flags are documented in `.env.example`. Do not put secrets in this file. A flag alone must never authorize a money movement or order execution; future execution requires authenticated server-side authorization, policy checks, provider controls, audit trail, and a separate approval gate.
