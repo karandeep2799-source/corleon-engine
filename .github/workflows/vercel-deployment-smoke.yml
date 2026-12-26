@@ -37,4 +37,5 @@ jobs:
           DEPLOYMENT_URL: ${{ github.event.client_payload.url }}
           DEPLOYMENT_SHA: ${{ github.event.client_payload.git.sha }}
           DEPLOYMENT_ENVIRONMENT: ${{ github.event.client_payload.environment }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/deployment-smoke.mjs
