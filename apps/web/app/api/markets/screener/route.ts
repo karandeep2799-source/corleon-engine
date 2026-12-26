@@ -74,6 +74,12 @@ function isLimited(request: NextRequest) {
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   const key = request.headers.get('x-real-ip') || forwarded || 'unknown';
   const now = Date.now();
+  if (requestBuckets.size > 1_000) {
+    for (const [candidate, value] of requestBuckets) {
+      if (now - value.startedAt >= WINDOW_MS) requestBuckets.delete(candidate);
+    }
+    if (requestBuckets.size > 1_000) requestBuckets.clear();
+  }
   const bucket = requestBuckets.get(key);
   if (!bucket || now - bucket.startedAt >= WINDOW_MS) {
     requestBuckets.set(key, { startedAt: now, count: 1 });
