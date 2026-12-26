@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 
-let raw = "";
 try {
-  raw = readFileSync(0, "utf8");
-  const payload = JSON.parse(raw);
+  const payload = JSON.parse(readFileSync(0, "utf8"));
   const command = String(payload?.tool_input?.command ?? "");
   const blocked = [
     /\bvercel\s+--prod\b/i,
@@ -16,18 +14,23 @@ try {
     /\brm\s+-rf\b/i,
     /\b(drop\s+database|truncate\s+table)\b/i
   ];
-  const match = blocked.find((pattern) => pattern.test(command));
-  if (match) {
+  if (blocked.some((pattern) => pattern.test(command))) {
     process.stdout.write(JSON.stringify({
-      decision: "block",
-      reason: "Blocked by Corleon safety policy. This action can affect production, destroy data, rewrite history, or merge code. Use a safe preview/test workflow and obtain explicit authorization before changing the policy."
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: "Blocked by Corleon safety policy. This action can affect production, destroy data, rewrite history, or merge code. Use a safe preview/test workflow and obtain explicit authorization before changing the policy."
+      }
     }));
     process.exit(0);
   }
   process.stdout.write("{}");
 } catch {
   process.stdout.write(JSON.stringify({
-    decision: "block",
-    reason: "Corleon safety hook could not validate this shell command; blocked closed."
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "Corleon safety hook could not validate this shell command; blocked closed."
+    }
   }));
 }
