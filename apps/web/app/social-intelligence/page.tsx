@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import styles from './social-intelligence.module.css';
 
@@ -37,7 +38,7 @@ export default function SocialIntelligencePage() {
 
   return <main className={styles.page}>
     <header className={styles.header}>
-      <a href="/" className={styles.back}>← Corleon Command Center</a>
+      <Link href="/" className={styles.back}>← Corleon Command Center</Link>
       <span className={styles.tag}>RESEARCH · READ ONLY</span>
     </header>
     <section className={styles.hero}>
