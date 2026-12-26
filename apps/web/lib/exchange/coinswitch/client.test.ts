@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The adapter is intentionally server-only; tests run in Vitest's Node context.
+vi.mock('server-only', () => ({}));
 import { createCoinSwitchSignature, CoinSwitchSpotClient } from './client';
 
 const seed = '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60';
