@@ -939,3 +939,42 @@ model CloudAuditLog {
   @@index([resourceType, resourceId])
 }
 
+
+model TradingRiskAccount {
+  id                    String         @id @default(cuid())
+  accountKey            String         @unique
+  openPositions         Int            @default(0)
+  currentPositionNotional Decimal      @default(0) @db.Decimal(30,10)
+  reservedOrderNotional Decimal       @default(0) @db.Decimal(30,10)
+  reservedOpenOrders    Int            @default(0)
+  realizedPnlToday      Decimal        @default(0) @db.Decimal(30,10)
+  tradingHalted         Boolean        @default(false)
+  updatedAt             DateTime       @updatedAt
+  createdAt             DateTime       @default(now())
+  orders                TradingOrder[]
+  @@index([tradingHalted, updatedAt])
+}
+
+model TradingOrder {
+  id              String             @id @default(cuid())
+  accountId       String
+  clientOrderId   String             @unique
+  exchangeOrderId String?
+  protectiveOrderId String?
+  symbol          String
+  side            String
+  quantity        Decimal            @db.Decimal(30,12)
+  referencePrice  Decimal            @db.Decimal(30,12)
+  notional        Decimal            @db.Decimal(30,10)
+  mode            String
+  status          String             @default("SUBMITTING")
+  resultMessage   String?            @db.Text
+  signal          Json
+  response        Json?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  account         TradingRiskAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  @@index([accountId, status, createdAt])
+  @@index([exchangeOrderId])
+  @@index([symbol, createdAt])
+}
