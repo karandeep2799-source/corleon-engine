@@ -1,0 +1,40 @@
+name: Vercel deployment smoke
+
+on:
+  repository_dispatch:
+    types:
+      - vercel.deployment.ready
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-smoke-${{ github.event.client_payload.git.sha }}-${{ github.event.client_payload.environment }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Deployment smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Publish result to Vercel Deployment Checks
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: "Corleon deployment smoke - ${{ github.event.client_payload.environment }}"
+
+      - name: Checkout deployed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.client_payload.git.sha }}
+          persist-credentials: false
+
+      - name: Verify deployment URL and homepage
+        env:
+          DEPLOYMENT_URL: ${{ github.event.client_payload.url }}
+          DEPLOYMENT_SHA: ${{ github.event.client_payload.git.sha }}
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.client_payload.environment }}
+        run: node scripts/deployment-smoke.mjs
