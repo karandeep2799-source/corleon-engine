@@ -2,7 +2,7 @@
 
 ## Current capability
 
-The protected `POST /api/intelligence/x/transcript` route accepts a public X/Twitter status URL and retrieves a timestamped transcript through vid2context. Provider traffic is server-side; provider credentials are not exposed to the browser.
+The protected `POST /api/intelligence/x/transcript` route accepts a public X/Twitter status URL and retrieves the full `VideoContext` through vid2context, including metadata and timestamped transcript segments. Provider traffic is server-side; provider credentials are not exposed to the browser.
 
 ## Request
 
@@ -20,7 +20,7 @@ The request body is capped at 8 KiB. Only HTTPS status URLs on the documented X/
 
 ## Provider behavior
 
-The provider endpoint is called server-side. Transcription availability and quality depend on the public post, provider capacity, and upstream limits. See the [Vid2Context X guide](https://vid2context.com/docs/guides/x/) and [transcript examples](https://vid2context.com/docs/examples/transcripts/).
+The route calls `GET /api/v1/context?url=` server-side. Vid2Context documents this endpoint as returning the full `VideoContext` for X posts, including metadata and timed transcript segments. Transcription availability and quality depend on the public post, provider capacity, and upstream limits. See the [Vid2Context X guide](https://vid2context.com/docs/guides/x/) and [transcript examples](https://vid2context.com/docs/examples/transcripts/).
 
 ## Configuration
 
@@ -33,5 +33,5 @@ No additional secret is required for the keyless provider path. The route reuses
 - Preserve the original post URL and transcript timestamps in downstream analysis.
 - Label model-generated claims as analysis, not verified facts.
 - Do not create orders, submit trades, or change account state from social content.
-- This endpoint returns a transcript only. It does not yet persist transcripts, deduplicate ingestion, enqueue background analysis, or generate sentiment/knowledge records.
+- This endpoint returns the full video context but does not yet persist results, deduplicate ingestion, enqueue background analysis, or generate sentiment/knowledge records.
 - No production deployment or database migration is performed by this change.
