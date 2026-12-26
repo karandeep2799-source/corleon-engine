@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "../../../../auth";
 import { prisma } from "../../../../lib/prisma";
 import {
@@ -71,6 +72,9 @@ export async function GET(request: NextRequest) {
     if (!selected) return json({ error: "Unsupported CoinSwitch read action." }, 400);
 
     const query: Record<string, string> = { ...(selected.query ?? {}) };
+    if (action === "futures-positions" && !symbol) {
+      return json({ error: "A futures symbol is required, for example BTCUSDT." }, 400);
+    }
     if (selected.surface === "futures") query.exchange = "EXCHANGE_2";
     if (selected.surface === "hft") query.category = "linear";
     if (symbol) {
@@ -202,7 +206,7 @@ export async function POST(request: NextRequest) {
         quantity: String(quantity),
         price: String(price),
         requestHash,
-        requestPayload: exchangePayload,
+        requestPayload: exchangePayload as Prisma.InputJsonObject,
         status: "SUBMITTING",
       },
     });
@@ -218,7 +222,7 @@ export async function POST(request: NextRequest) {
         data: {
           status: "SUBMITTED",
           exchangeOrderId: exchangeOrderId || null,
-          responsePayload: response as object,
+          responsePayload: response as Prisma.InputJsonObject,
         },
       });
       return json({ order: updated, exchangeResponse: response }, 201);
