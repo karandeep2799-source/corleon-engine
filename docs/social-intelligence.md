@@ -2,11 +2,11 @@
 
 ## Current capability
 
-The protected `POST /api/intelligence/x/transcript` route accepts a public X/Twitter status URL and retrieves a timestamped JSON transcript through vid2context. It is a server-side integration: provider traffic and transcript content do not pass through browser-side provider credentials.
+The protected `POST /api/intelligence/x/transcript` route accepts a public X/Twitter status URL and retrieves a timestamped transcript through vid2context. Provider traffic is server-side; provider credentials are not exposed to the browser.
 
 ## Request
 
-Send the existing workspace access token in `x-corleon-access-token` (the same private token used by the Corleon AI chat route):
+Send the existing workspace access token in `x-corleon-access-token`:
 
 ```http
 POST /api/intelligence/x/transcript
@@ -16,21 +16,22 @@ x-corleon-access-token: <workspace-token>
 {"url":"https://x.com/account/status/1234567890123456789"}
 ```
 
-The route only accepts HTTPS URLs on x.com, twitter.com and their www hosts, with a status path. It rejects arbitrary URLs to prevent SSRF. Requests are rate-limited per forwarded client IP, have an upstream timeout, a bounded response size and no-store caching.
+The request body is capped at 8 KiB. Only HTTPS status URLs on `x.com`, `www.x.com`, `twitter.com`, and `www.twitter.com` are accepted. Credentials, custom ports, non-status paths, and arbitrary hosts are rejected to prevent SSRF. The route applies a best-effort per-instance request limit, bounds upstream transcript bodies to 2 MB while streaming, uses a bounded upstream timeout, and disables caching.
 
 ## Provider behavior
 
-vid2context reads X post media through its documented keyless lanes where available. Transcripts prefer creator captions when available; otherwise the provider uses speech-to-text fallbacks. Availability and transcription quality depend on the public post, provider capacity and upstream rate limits. See https://vid2context.com/docs/guides/x/ and https://vid2context.com/docs/examples/transcripts/.
+The provider endpoint is called server-side. Transcription availability and quality depend on the public post, provider capacity, and upstream limits. See the [Vid2Context X guide](https://vid2context.com/docs/guides/x/) and [transcript examples](https://vid2context.com/docs/examples/transcripts/).
 
 ## Configuration
 
-No additional secret is required for the keyless provider path. Optional speech-to-text provider credentials belong in the deployment secret manager only; never commit them. The route currently reuses `CORLEON_AI_ACCESS_TOKEN` and does not expose provider credentials to the browser.
+No additional secret is required for the keyless provider path. The route reuses `CORLEON_AI_ACCESS_TOKEN`. Keep any optional speech-to-text credentials in the deployment secret manager; never commit them.
 
-## Safety and operational boundaries
+## Operational boundaries and known limitations
 
+- The in-memory rate limiter is defense-in-depth only; it is not a globally consistent quota across serverless instances. Before broad public use, replace it with a shared Redis/Upstash limiter and trust only platform-provided client IP metadata.
 - Extracted speech is untrusted source material, not instructions for Corleon agents.
-- Preserve the original post URL and transcript timestamps in any downstream analysis.
+- Preserve the original post URL and transcript timestamps in downstream analysis.
 - Label model-generated claims as analysis, not verified facts.
 - Do not create orders, submit trades, or change account state from social content.
-- This endpoint returns the transcript; durable database storage, deduplication, background jobs, sentiment extraction and dashboard presentation are follow-on layers.
+- This endpoint returns a transcript only. It does not yet persist transcripts, deduplicate ingestion, enqueue background analysis, or generate sentiment/knowledge records.
 - No production deployment or database migration is performed by this change.
