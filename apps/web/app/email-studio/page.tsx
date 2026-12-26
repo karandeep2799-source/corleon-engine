@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import './email-studio.css';
 
@@ -40,7 +41,7 @@ export default function EmailStudioPage() {
   function createTemplate() { const fresh: Template = { id: 'custom-' + Date.now(), name: 'Untitled email', category: 'Newsletter', description: 'Your new email template.', subject: 'A note from {{company_name}}', accent: '#e8e5dc', body: 'Start with a clear, human message.\n\nAdd your story here.' }; setTemplates((all) => [fresh, ...all]); setActiveId(fresh.id); setCategory('All'); setTab('design'); setNotice('New template created.'); }
   function copyHtml() { void navigator.clipboard?.writeText(html).then(() => setNotice('HTML copied to clipboard.')).catch(() => setNotice('Clipboard unavailable — use Export HTML instead.')); }
   return <main className="es-shell">
-    <aside className="es-sidebar"><a className="es-brand" href="/"> <span className="es-mark">C</span><span>CORLEON<span className="es-brand-sub">ENGINE / STUDIO</span></span></a><div className="es-workspace-label">WORKSPACE</div><a className="es-nav" href="/">⌂ <span>Command center</span></a><a className="es-nav active" href="/email-studio">✉ <span>Email Studio</span></a><a className="es-nav" href="/integrations">⌘ <span>Integrations</span></a><div className="es-side-bottom"><span className="es-live-dot"/> Local studio mode <small>Provider delivery not connected</small></div></aside>
+    <aside className="es-sidebar"><Link className="es-brand" href="/"> <span className="es-mark">C</span><span>CORLEON<span className="es-brand-sub">ENGINE / STUDIO</span></span></Link><div className="es-workspace-label">WORKSPACE</div><Link className="es-nav" href="/">⌂ <span>Command center</span></Link><a className="es-nav active" href="/email-studio">✉ <span>Email Studio</span></a><a className="es-nav" href="/integrations">⌘ <span>Integrations</span></a><div className="es-side-bottom"><span className="es-live-dot"/> Local studio mode <small>Provider delivery not connected</small></div></aside>
     <section className="es-main"><header className="es-topbar"><div className="es-breadcrumb">Corleon Engine <span>/</span> Studio <span>/</span> <b>Email Studio</b></div><div className="es-top-actions"><span className="es-mode">DRAFT WORKSPACE</span><button className="es-button es-button-dark" onClick={download}>↓ Export HTML</button></div></header>
       <div className="es-content"><div className="es-heading-row"><div><div className="es-eyebrow">CAMPAIGNS / CREATIVE WORKSPACE</div><h1>Email Studio</h1><p className="es-subtitle">Make emails people actually want to open.</p></div><button className="es-button es-button-light" onClick={createTemplate}>＋ New template</button></div>
         <div className="es-stats"><div><span>YOUR LIBRARY</span><strong>{templates.length.toString().padStart(2, '0')}</strong><small>Editable templates</small></div><div><span>FORMATS</span><strong>01</strong><small>Responsive HTML</small></div><div><span>DELIVERY</span><strong className="es-status">Not connected</strong><small>Export and connect a provider</small></div></div>
