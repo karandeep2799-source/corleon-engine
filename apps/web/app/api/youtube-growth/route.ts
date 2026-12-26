@@ -54,7 +54,6 @@ export async function GET(request: NextRequest) {
     const channelResponse = await youtubeGet<ChannelItem>('channels', {
       part: 'snippet,contentDetails,statistics',
       forHandle: `@${handle}`,
-      maxResults: '1',
     });
     const channel = channelResponse.items?.[0];
     if (!channel?.id) return jsonError('No public channel was found for that handle.', 404);
