@@ -16,7 +16,7 @@ x-corleon-access-token: <workspace-token>
 {"url":"https://x.com/account/status/1234567890123456789"}
 ```
 
-The request body is capped at 8 KiB. Only HTTPS status URLs on `x.com`, `www.x.com`, `twitter.com`, and `www.twitter.com` are accepted. Credentials, custom ports, non-status paths, and arbitrary hosts are rejected to prevent SSRF. The route applies a best-effort per-instance request limit, bounds upstream transcript bodies to 2 MB while streaming, uses a bounded upstream timeout, and disables caching.
+The request body is capped at 8 KiB. Only HTTPS status URLs on the documented X/Twitter hosts (`x.com`, `twitter.com`, their mobile hosts, and supported FxTwitter/VxTwitter/FixupX mirrors) are accepted. Standard user status paths, `/i/status/` and `/i/web/status/` forms, and media positions are supported. Credentials, custom ports, non-status paths, and arbitrary hosts are rejected to prevent SSRF. The route applies a best-effort per-instance request limit, bounds upstream transcript bodies to 2 MB while streaming, uses a bounded upstream timeout, and disables caching.
 
 ## Provider behavior
 
