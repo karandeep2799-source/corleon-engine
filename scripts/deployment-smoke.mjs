@@ -3,6 +3,7 @@ import process from "node:process";
 const rawUrl = process.env.DEPLOYMENT_URL;
 const commit = process.env.DEPLOYMENT_SHA;
 const environment = process.env.DEPLOYMENT_ENVIRONMENT;
+const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
 if (!rawUrl || !commit || !environment) {
   throw new Error("Missing Vercel deployment URL, commit SHA, or environment.");
@@ -26,6 +27,12 @@ url.pathname = "/";
 url.search = "";
 url.hash = "";
 
+const headers = { "user-agent": "corleon-deployment-smoke/1.0" };
+if (bypassSecret) {
+  headers["x-vercel-protection-bypass"] = bypassSecret;
+  headers["x-vercel-set-bypass-cookie"] = "true";
+}
+
 const controller = new AbortController();
 const timeout = setTimeout(() => controller.abort(), 20_000);
 
@@ -34,7 +41,7 @@ try {
     method: "GET",
     redirect: "manual",
     signal: controller.signal,
-    headers: { "user-agent": "corleon-deployment-smoke/1.0" },
+    headers,
   });
 
   if (response.status < 200 || response.status >= 300) {
