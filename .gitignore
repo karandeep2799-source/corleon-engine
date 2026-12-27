@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Local environment files — commit only the example template
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and local runtime data
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+.DS_Store
+
+# Local certificates and private keys
+*.pem
+*.key
